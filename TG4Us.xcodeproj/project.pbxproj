@@ -1,0 +1,592 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		028C6E4C7CF4226A22FF230A /* TDLibKit in Frameworks */ = {isa = PBXBuildFile; productRef = AEACC1ABF08866C7D68ECCA6 /* TDLibKit */; };
+		033E5E4060D28FAFF8C53A87 /* ChatListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86266B9CC049886416BEA71 /* ChatListView.swift */; };
+		0752B3A47B19C1DCF4DEF230 /* PlatformCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 471C9A4FBD4E39DCCE9C40A2 /* PlatformCompat.swift */; };
+		0A92550D8E09047683CC8674 /* NvidiaModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D994621C29CEAECB034FF6 /* NvidiaModelCatalog.swift */; };
+		142B4A4A1721CDE1D2EF8352 /* MediaPlayerComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46CAAA4A2A5425D212CC0E09 /* MediaPlayerComponents.swift */; };
+		1464BFCBA20A1A9A75EF054A /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = EF46B5E8E9DA1209D01CBCFF /* GRDB */; };
+		188023F03D59ABC4AC2AA1DF /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0551550F7D25D995C97216 /* AuthView.swift */; };
+		1C345AFD35809C751A4D7760 /* AILogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEEC4111C76346059F31CFCE /* AILogger.swift */; };
+		20CF50FDCC235F89D977601D /* CredentialsSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6FD37BF4CD9810C22627EB1 /* CredentialsSetupView.swift */; };
+		302F466887B955D768D246E4 /* AISettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD84826F6469A4AC8453D1F3 /* AISettingsView.swift */; };
+		365E34B6B1AD77DF2E3BB82F /* AllMessagesStreamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DE8709C0C2CEE1A2827617 /* AllMessagesStreamView.swift */; };
+		3A9C71D0A2D234B2CECA3BF2 /* MemoryDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1186AFB7BE67EF4324E51181 /* MemoryDashboardView.swift */; };
+		3B2DCC238DAF1415B77CA97B /* AIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8824B578DE960E2B4AE6F064 /* AIModels.swift */; };
+		46B60ACFD82837B2092A8F45 /* MemoryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DCDA9D83143BDE6AFD35EF /* MemoryModels.swift */; };
+		4C3833E01C4C3F845D9D3C21 /* ChatExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA8ACB1E0706CCA1825443E /* ChatExportSheet.swift */; };
+		4E418402FDDCE675736C7234 /* ChatAnalysisSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3186D0A2E87B291FCB36B972 /* ChatAnalysisSheet.swift */; };
+		566A19C3CBE8CD8E25FA6BE8 /* VectorMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4E074DAC4D9118C46781A8 /* VectorMath.swift */; };
+		59CBC2B3DAC94274B9318100 /* ChatDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843521D1F1B9EF2435F37619 /* ChatDetailView.swift */; };
+		6769AFA3030923FE21F349EE /* TelegramService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B9433891EA72C38E11286EC /* TelegramService.swift */; };
+		6C681F62721B65E35FDCA617 /* MemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBFC1FAC01FEAEEA643C2AFA /* MemoryService.swift */; };
+		7427E6A0099319896F53E28B /* ChatAnalysisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF900CD8F3DC9D92EBD581E2 /* ChatAnalysisService.swift */; };
+		7E2252926FF8F987A87219B8 /* AIConfigStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58BFD2C38C7E8529D62739B /* AIConfigStore.swift */; };
+		87DD2826EAFE9639B4B49E5A /* MemoryHubSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90EEA05490F3236370454885 /* MemoryHubSheet.swift */; };
+		93263A43E8CC03254F57E6FD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F47A8B36CE9F834E251A866 /* RootView.swift */; };
+		96087FAD1D8331283A678A71 /* SeedMemoryImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 646DB378A292F52A15456F6F /* SeedMemoryImporter.swift */; };
+		962448DAE1EADA8B3A22B04C /* CredentialsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDF684016B6577CF901038A6 /* CredentialsStore.swift */; };
+		A0570681651C3C01D46F8BC6 /* MemoryDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3589882DCA29569941FB428 /* MemoryDatabase.swift */; };
+		A50E8A869734974B15854FA3 /* AIConfirmationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BCA455FDF452CBB38186B9B /* AIConfirmationSheet.swift */; };
+		AC2C28D91867C74005954018 /* MurmurPMParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF438C635EACDF6B7E1C959 /* MurmurPMParser.swift */; };
+		AD8A9C43FCF7A422E1FEABC1 /* TranscriptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B818BBD51973DBE0AA6B96 /* TranscriptBuilder.swift */; };
+		BD8CC5C30C0AC5504283B042 /* OpenAICompatibleProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63FC928FFDCA90B3B7F14F27 /* OpenAICompatibleProvider.swift */; };
+		C6401C11A33D696D4F75258E /* ModelBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED54AEC77CCF055CDCC8A05F /* ModelBannerView.swift */; };
+		D83EA5B8DD6495CB8A0B9F4E /* TelegramModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 425D16198E64C7D138DD75D7 /* TelegramModels.swift */; };
+		D856AB4C26EC449F0C275E8C /* TranslationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7642BD8A8E7E30A61028E721 /* TranslationService.swift */; };
+		D8DF36FB2CC81F199947C1F2 /* MemorySyncControlSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D4C0EC5241045958EE440D /* MemorySyncControlSheet.swift */; };
+		DF5988CD89186E3EC34EA6B1 /* TG4UsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9455A000DBD3AF0061E66F28 /* TG4UsApp.swift */; };
+		FB6CD05008CDB00EED8421CC /* SmartAIRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00B80241A516E68F0ECDA5B4 /* SmartAIRouter.swift */; };
+		FBDAB0EA5CF208708EEEEA03 /* murmur_seed_memory.json in Resources */ = {isa = PBXBuildFile; fileRef = 0554DAB549E28E3D8FCAC682 /* murmur_seed_memory.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		00B80241A516E68F0ECDA5B4 /* SmartAIRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartAIRouter.swift; sourceTree = "<group>"; };
+		0554DAB549E28E3D8FCAC682 /* murmur_seed_memory.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = murmur_seed_memory.json; sourceTree = "<group>"; };
+		0F47A8B36CE9F834E251A866 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		1186AFB7BE67EF4324E51181 /* MemoryDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDashboardView.swift; sourceTree = "<group>"; };
+		30D994621C29CEAECB034FF6 /* NvidiaModelCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NvidiaModelCatalog.swift; sourceTree = "<group>"; };
+		3186D0A2E87B291FCB36B972 /* ChatAnalysisSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatAnalysisSheet.swift; sourceTree = "<group>"; };
+		3F0551550F7D25D995C97216 /* AuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthView.swift; sourceTree = "<group>"; };
+		425D16198E64C7D138DD75D7 /* TelegramModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramModels.swift; sourceTree = "<group>"; };
+		46CAAA4A2A5425D212CC0E09 /* MediaPlayerComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaPlayerComponents.swift; sourceTree = "<group>"; };
+		471C9A4FBD4E39DCCE9C40A2 /* PlatformCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformCompat.swift; sourceTree = "<group>"; };
+		48D4C0EC5241045958EE440D /* MemorySyncControlSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemorySyncControlSheet.swift; sourceTree = "<group>"; };
+		5BCA455FDF452CBB38186B9B /* AIConfirmationSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConfirmationSheet.swift; sourceTree = "<group>"; };
+		63FC928FFDCA90B3B7F14F27 /* OpenAICompatibleProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAICompatibleProvider.swift; sourceTree = "<group>"; };
+		646DB378A292F52A15456F6F /* SeedMemoryImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedMemoryImporter.swift; sourceTree = "<group>"; };
+		6B9433891EA72C38E11286EC /* TelegramService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramService.swift; sourceTree = "<group>"; };
+		6E4E074DAC4D9118C46781A8 /* VectorMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorMath.swift; sourceTree = "<group>"; };
+		7642BD8A8E7E30A61028E721 /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
+		843521D1F1B9EF2435F37619 /* ChatDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatDetailView.swift; sourceTree = "<group>"; };
+		85DCDA9D83143BDE6AFD35EF /* MemoryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryModels.swift; sourceTree = "<group>"; };
+		8824B578DE960E2B4AE6F064 /* AIModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIModels.swift; sourceTree = "<group>"; };
+		90EEA05490F3236370454885 /* MemoryHubSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryHubSheet.swift; sourceTree = "<group>"; };
+		9455A000DBD3AF0061E66F28 /* TG4UsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TG4UsApp.swift; sourceTree = "<group>"; };
+		A2B818BBD51973DBE0AA6B96 /* TranscriptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptBuilder.swift; sourceTree = "<group>"; };
+		A86266B9CC049886416BEA71 /* ChatListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatListView.swift; sourceTree = "<group>"; };
+		AEEC4111C76346059F31CFCE /* AILogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AILogger.swift; sourceTree = "<group>"; };
+		B58BFD2C38C7E8529D62739B /* AIConfigStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConfigStore.swift; sourceTree = "<group>"; };
+		BBA8ACB1E0706CCA1825443E /* ChatExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatExportSheet.swift; sourceTree = "<group>"; };
+		C77CB3601EC6B4463847FC5F /* TG4Us.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TG4Us.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CBF438C635EACDF6B7E1C959 /* MurmurPMParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MurmurPMParser.swift; sourceTree = "<group>"; };
+		D6DE8709C0C2CEE1A2827617 /* AllMessagesStreamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllMessagesStreamView.swift; sourceTree = "<group>"; };
+		D6FD37BF4CD9810C22627EB1 /* CredentialsSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialsSetupView.swift; sourceTree = "<group>"; };
+		DBFC1FAC01FEAEEA643C2AFA /* MemoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryService.swift; sourceTree = "<group>"; };
+		DDF684016B6577CF901038A6 /* CredentialsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialsStore.swift; sourceTree = "<group>"; };
+		E3589882DCA29569941FB428 /* MemoryDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDatabase.swift; sourceTree = "<group>"; };
+		ED54AEC77CCF055CDCC8A05F /* ModelBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelBannerView.swift; sourceTree = "<group>"; };
+		FD84826F6469A4AC8453D1F3 /* AISettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISettingsView.swift; sourceTree = "<group>"; };
+		FF900CD8F3DC9D92EBD581E2 /* ChatAnalysisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatAnalysisService.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5A4B6F5A88F8169664360ED2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				028C6E4C7CF4226A22FF230A /* TDLibKit in Frameworks */,
+				1464BFCBA20A1A9A75EF054A /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3BC3DC4218D5C51BB5D079E4 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				5BCA455FDF452CBB38186B9B /* AIConfirmationSheet.swift */,
+				46CAAA4A2A5425D212CC0E09 /* MediaPlayerComponents.swift */,
+				ED54AEC77CCF055CDCC8A05F /* ModelBannerView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		5C7C2ACE4ACF3D409D755710 /* TG4Us */ = {
+			isa = PBXGroup;
+			children = (
+				A10EC8E192211586B7C14714 /* App */,
+				F6439A7C8BA059AF93FEAFB5 /* Models */,
+				E7D056888C889E63641CBA1A /* Resources */,
+				DD2A63540005F06BB0C58E54 /* Services */,
+				C981DD4E47B34B392C4EB850 /* Views */,
+			);
+			path = TG4Us;
+			sourceTree = "<group>";
+		};
+		6808987947C184638F667F77 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				FD84826F6469A4AC8453D1F3 /* AISettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		79012E99B9C105F629ED0D1A /* Memory */ = {
+			isa = PBXGroup;
+			children = (
+				1186AFB7BE67EF4324E51181 /* MemoryDashboardView.swift */,
+				90EEA05490F3236370454885 /* MemoryHubSheet.swift */,
+				48D4C0EC5241045958EE440D /* MemorySyncControlSheet.swift */,
+			);
+			path = Memory;
+			sourceTree = "<group>";
+		};
+		94F938F5F6560946C658E550 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C77CB3601EC6B4463847FC5F /* TG4Us.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10EC8E192211586B7C14714 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9455A000DBD3AF0061E66F28 /* TG4UsApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B7677A5691BDD1F7A42D7C6E /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				3F0551550F7D25D995C97216 /* AuthView.swift */,
+				D6FD37BF4CD9810C22627EB1 /* CredentialsSetupView.swift */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		C981DD4E47B34B392C4EB850 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				0F47A8B36CE9F834E251A866 /* RootView.swift */,
+				B7677A5691BDD1F7A42D7C6E /* Auth */,
+				E9AA7715B2117AD022380D0C /* Chat */,
+				3BC3DC4218D5C51BB5D079E4 /* Components */,
+				79012E99B9C105F629ED0D1A /* Memory */,
+				6808987947C184638F667F77 /* Settings */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		DD2A63540005F06BB0C58E54 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B58BFD2C38C7E8529D62739B /* AIConfigStore.swift */,
+				AEEC4111C76346059F31CFCE /* AILogger.swift */,
+				FF900CD8F3DC9D92EBD581E2 /* ChatAnalysisService.swift */,
+				DDF684016B6577CF901038A6 /* CredentialsStore.swift */,
+				E3589882DCA29569941FB428 /* MemoryDatabase.swift */,
+				DBFC1FAC01FEAEEA643C2AFA /* MemoryService.swift */,
+				CBF438C635EACDF6B7E1C959 /* MurmurPMParser.swift */,
+				63FC928FFDCA90B3B7F14F27 /* OpenAICompatibleProvider.swift */,
+				646DB378A292F52A15456F6F /* SeedMemoryImporter.swift */,
+				00B80241A516E68F0ECDA5B4 /* SmartAIRouter.swift */,
+				6B9433891EA72C38E11286EC /* TelegramService.swift */,
+				A2B818BBD51973DBE0AA6B96 /* TranscriptBuilder.swift */,
+				7642BD8A8E7E30A61028E721 /* TranslationService.swift */,
+				6E4E074DAC4D9118C46781A8 /* VectorMath.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		E32284E1923EE1FEF284173E = {
+			isa = PBXGroup;
+			children = (
+				5C7C2ACE4ACF3D409D755710 /* TG4Us */,
+				94F938F5F6560946C658E550 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E7D056888C889E63641CBA1A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				0554DAB549E28E3D8FCAC682 /* murmur_seed_memory.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		E9AA7715B2117AD022380D0C /* Chat */ = {
+			isa = PBXGroup;
+			children = (
+				D6DE8709C0C2CEE1A2827617 /* AllMessagesStreamView.swift */,
+				3186D0A2E87B291FCB36B972 /* ChatAnalysisSheet.swift */,
+				843521D1F1B9EF2435F37619 /* ChatDetailView.swift */,
+				BBA8ACB1E0706CCA1825443E /* ChatExportSheet.swift */,
+				A86266B9CC049886416BEA71 /* ChatListView.swift */,
+			);
+			path = Chat;
+			sourceTree = "<group>";
+		};
+		F6439A7C8BA059AF93FEAFB5 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				8824B578DE960E2B4AE6F064 /* AIModels.swift */,
+				85DCDA9D83143BDE6AFD35EF /* MemoryModels.swift */,
+				30D994621C29CEAECB034FF6 /* NvidiaModelCatalog.swift */,
+				471C9A4FBD4E39DCCE9C40A2 /* PlatformCompat.swift */,
+				425D16198E64C7D138DD75D7 /* TelegramModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2EDCBEDCDDA484A269332B25 /* TG4Us */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A390F7DDFD30832664080108 /* Build configuration list for PBXNativeTarget "TG4Us" */;
+			buildPhases = (
+				4673B52EBBF06DD52F3E8B95 /* Sources */,
+				FCA742216BFF228C68A7FC29 /* Resources */,
+				5A4B6F5A88F8169664360ED2 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TG4Us;
+			packageProductDependencies = (
+				AEACC1ABF08866C7D68ECCA6 /* TDLibKit */,
+				EF46B5E8E9DA1209D01CBCFF /* GRDB */,
+			);
+			productName = TG4Us;
+			productReference = C77CB3601EC6B4463847FC5F /* TG4Us.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B813526273BF35F374D03C3F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = DC0266D7A281F4A51C21777B /* Build configuration list for PBXProject "TG4Us" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E32284E1923EE1FEF284173E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0D766C0CBE2C0FDBDDF12F29 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				7BC53FA828550FFC5F472649 /* XCRemoteSwiftPackageReference "TDLibKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 94F938F5F6560946C658E550 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2EDCBEDCDDA484A269332B25 /* TG4Us */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FCA742216BFF228C68A7FC29 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FBDAB0EA5CF208708EEEEA03 /* murmur_seed_memory.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4673B52EBBF06DD52F3E8B95 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E2252926FF8F987A87219B8 /* AIConfigStore.swift in Sources */,
+				A50E8A869734974B15854FA3 /* AIConfirmationSheet.swift in Sources */,
+				1C345AFD35809C751A4D7760 /* AILogger.swift in Sources */,
+				3B2DCC238DAF1415B77CA97B /* AIModels.swift in Sources */,
+				302F466887B955D768D246E4 /* AISettingsView.swift in Sources */,
+				365E34B6B1AD77DF2E3BB82F /* AllMessagesStreamView.swift in Sources */,
+				188023F03D59ABC4AC2AA1DF /* AuthView.swift in Sources */,
+				7427E6A0099319896F53E28B /* ChatAnalysisService.swift in Sources */,
+				4E418402FDDCE675736C7234 /* ChatAnalysisSheet.swift in Sources */,
+				59CBC2B3DAC94274B9318100 /* ChatDetailView.swift in Sources */,
+				4C3833E01C4C3F845D9D3C21 /* ChatExportSheet.swift in Sources */,
+				033E5E4060D28FAFF8C53A87 /* ChatListView.swift in Sources */,
+				20CF50FDCC235F89D977601D /* CredentialsSetupView.swift in Sources */,
+				962448DAE1EADA8B3A22B04C /* CredentialsStore.swift in Sources */,
+				142B4A4A1721CDE1D2EF8352 /* MediaPlayerComponents.swift in Sources */,
+				3A9C71D0A2D234B2CECA3BF2 /* MemoryDashboardView.swift in Sources */,
+				A0570681651C3C01D46F8BC6 /* MemoryDatabase.swift in Sources */,
+				87DD2826EAFE9639B4B49E5A /* MemoryHubSheet.swift in Sources */,
+				46B60ACFD82837B2092A8F45 /* MemoryModels.swift in Sources */,
+				6C681F62721B65E35FDCA617 /* MemoryService.swift in Sources */,
+				D8DF36FB2CC81F199947C1F2 /* MemorySyncControlSheet.swift in Sources */,
+				C6401C11A33D696D4F75258E /* ModelBannerView.swift in Sources */,
+				AC2C28D91867C74005954018 /* MurmurPMParser.swift in Sources */,
+				0A92550D8E09047683CC8674 /* NvidiaModelCatalog.swift in Sources */,
+				BD8CC5C30C0AC5504283B042 /* OpenAICompatibleProvider.swift in Sources */,
+				0752B3A47B19C1DCF4DEF230 /* PlatformCompat.swift in Sources */,
+				93263A43E8CC03254F57E6FD /* RootView.swift in Sources */,
+				96087FAD1D8331283A678A71 /* SeedMemoryImporter.swift in Sources */,
+				FB6CD05008CDB00EED8421CC /* SmartAIRouter.swift in Sources */,
+				DF5988CD89186E3EC34EA6B1 /* TG4UsApp.swift in Sources */,
+				D83EA5B8DD6495CB8A0B9F4E /* TelegramModels.swift in Sources */,
+				6769AFA3030923FE21F349EE /* TelegramService.swift in Sources */,
+				AD8A9C43FCF7A422E1FEABC1 /* TranscriptBuilder.swift in Sources */,
+				D856AB4C26EC449F0C275E8C /* TranslationService.swift in Sources */,
+				566A19C3CBE8CD8E25FA6BE8 /* VectorMath.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4D5A4CEA0EC8B0B501F3C536 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 3N2FUK7M23;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TG4Us;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tg4us.client;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		79E8F8C808929BF8A106B0AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7D7D9DC43FBA0B419A75D3EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DD0AC068474E3CB22F75C0F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 3N2FUK7M23;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TG4Us;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.tg4us.client;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A390F7DDFD30832664080108 /* Build configuration list for PBXNativeTarget "TG4Us" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DD0AC068474E3CB22F75C0F3 /* Debug */,
+				4D5A4CEA0EC8B0B501F3C536 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DC0266D7A281F4A51C21777B /* Build configuration list for PBXProject "TG4Us" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				79E8F8C808929BF8A106B0AB /* Debug */,
+				7D7D9DC43FBA0B419A75D3EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0D766C0CBE2C0FDBDDF12F29 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+		7BC53FA828550FFC5F472649 /* XCRemoteSwiftPackageReference "TDLibKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Swiftgram/TDLibKit.git";
+			requirement = {
+				kind = exactVersion;
+				version = "1.5.2-tdlib-1.8.71-f10611ee";
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AEACC1ABF08866C7D68ECCA6 /* TDLibKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7BC53FA828550FFC5F472649 /* XCRemoteSwiftPackageReference "TDLibKit" */;
+			productName = TDLibKit;
+		};
+		EF46B5E8E9DA1209D01CBCFF /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0D766C0CBE2C0FDBDDF12F29 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B813526273BF35F374D03C3F /* Project object */;
+}
