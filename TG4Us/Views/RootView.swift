@@ -137,5 +137,10 @@ struct MainSplitView: View {
                 )
             }
         }
+        .onChange(of: telegram.pendingJumpTarget) { _, target in
+            guard let target else { return }
+            utilitySheet = nil
+            selectedChatId = target.chatId
+        }
     }
 }

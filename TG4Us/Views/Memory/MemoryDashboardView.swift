@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MemoryDashboardView: View {
+    @EnvironmentObject var telegram: TelegramService
     @EnvironmentObject var memory: MemoryService
     @EnvironmentObject var aiService: ChatAnalysisService
 
@@ -50,6 +51,8 @@ struct MemoryDashboardView: View {
                     }
                 }
             }
+            .platformScrollDismissesKeyboard()
+            .platformKeyboardDoneToolbar()
         }
     }
 
@@ -183,12 +186,25 @@ struct MemoryDashboardView: View {
             HStack(spacing: 8) {
                 TextField("问助理：例如“现在有哪些卡住的事？”", text: $questionText)
                     .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        hideKeyboard()
+                    }
 
                 Button {
                     let q = questionText.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !q.isEmpty else { return }
+                    questionText = ""
+                    hideKeyboard()
                     Task {
-                        assistantAnswer = await memory.askAssistant(question: q, config: aiService.config)
+                        assistantAnswer = await memory.askAssistant(
+                            question: q,
+                            chatId: nil,
+                            chatTitle: "全局",
+                            config: aiService.config,
+                            rawMessageSearcher: { query in
+                                await telegram.searchGlobalMessages(query: query, limit: 8)
+                            }
+                        )
                     }
                 } label: {
                     if memory.isAnswering {
@@ -208,39 +224,103 @@ struct MemoryDashboardView: View {
             }
 
             ScrollView {
-                if let assistantAnswer {
-                    Text(assistantAnswer)
-                        .font(.body)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
-                        .textSelection(.enabled)
-                } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("你可以这样问：")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(.secondary)
-                        ForEach([
-                            "现在有哪些待处理或已阻塞的工作事项？",
-                            "帮我总结一下最近大家各自负责的任务和负载情况",
-                            "之前提到的部署或上线时间安排是什么？"
-                        ], id: \.self) { sample in
-                            Button(sample) {
-                                questionText = sample
+                VStack(alignment: .leading, spacing: 14) {
+                    if let assistantAnswer {
+                        Text(assistantAnswer)
+                            .font(.body)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background(Color.secondaryFill, in: RoundedRectangle(cornerRadius: 10))
+                            .textSelection(.enabled)
+                    } else {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("你可以这样问：")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(.secondary)
+                            ForEach([
+                                "现在有哪些待处理或已阻塞的工作事项？",
+                                "帮我总结一下最近大家各自负责的任务和负载情况",
+                                "之前提到的部署或上线时间安排是什么？"
+                            ], id: \.self) { sample in
+                                Button(sample) {
+                                    questionText = sample
+                                }
+                                .font(.caption)
+                                .buttonStyle(.bordered)
                             }
-                            .font(.caption)
-                            .buttonStyle(.bordered)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    if !memory.qaHistory.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("问答历史 (\(memory.qaHistory.count))")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Button("清空历史", role: .destructive) {
+                                    memory.clearQAHistory()
+                                }
+                                .font(.caption)
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.red)
+                            }
+
+                            ForEach(memory.qaHistory) { item in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack {
+                                        if !item.chatTitle.isEmpty {
+                                            Text(item.chatTitle)
+                                                .font(.caption2.bold())
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color.accentColor.opacity(0.12), in: Capsule())
+                                        }
+                                        Text(item.question)
+                                            .font(.subheadline.weight(.medium))
+                                            .lineLimit(2)
+                                        Spacer()
+                                        Text(item.createdAt, format: .dateTime.month().day().hour().minute())
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                        if let id = item.id {
+                                            Button {
+                                                memory.deleteQARecord(id: id)
+                                            } label: {
+                                                Image(systemName: "trash")
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                    Text(item.answer)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(3)
+                                }
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color.tertiaryFill, in: RoundedRectangle(cornerRadius: 8))
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    assistantAnswer = item.answer
+                                }
+                            }
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
                 }
+                .padding()
             }
         }
     }
 }
 
 struct EventDetailView: View {
+    @EnvironmentObject var telegram: TelegramService
     @EnvironmentObject var memory: MemoryService
+    @Environment(\.dismiss) private var dismiss
     let eventId: String
 
     var body: some View {
@@ -317,9 +397,21 @@ struct EventDetailView: View {
                                     Text(node.occurredAt, style: .date)
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
-                                    Text("msg:\(node.sourceMsgId)")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                    if detail.event.primaryChatId != 0 {
+                                        Button {
+                                            telegram.jumpToMessage(chatId: detail.event.primaryChatId, messageId: node.sourceMsgId)
+                                            dismiss()
+                                        } label: {
+                                            Label("msg:\(node.sourceMsgId)", systemImage: "arrow.up.right.square")
+                                                .font(.caption2)
+                                                .foregroundStyle(Color.accentColor)
+                                        }
+                                        .buttonStyle(.plain)
+                                    } else {
+                                        Text("msg:\(node.sourceMsgId)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                                 Text(node.actionNote)
                                     .font(.subheadline)

@@ -67,6 +67,9 @@ private struct MacWindowConfigurator: NSViewRepresentable {
 
                 window.styleMask.insert([.closable, .miniaturizable, .resizable])
                 window.collectionBehavior.insert(.fullScreenPrimary)
+                if let appIcon = Bundle.main.image(forResource: "AppIcon") {
+                    NSApp.applicationIconImage = appIcon
+                }
 
                 if !window.styleMask.contains(.fullScreen) && !window.isZoomed {
                     lastNormalFrame = window.frame

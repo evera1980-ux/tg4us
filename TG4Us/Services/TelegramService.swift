@@ -9,6 +9,7 @@ final class TelegramService: ObservableObject {
     @Published var forumTopicsByChat: [Int64: [ForumTopicItem]] = [:]
     @Published var messagesByChat: [Int64: [MessageItem]] = [:]
     @Published var allRecentMessages: [MessageItem] = []
+    @Published var pendingJumpTarget: MessageJumpTarget?
     @Published var filesById: [Int: TDLibKit.File] = [:]
     @Published var isLoadingChats = false
     @Published var loadingHistoryChatIds: Set<Int64> = []
@@ -138,8 +139,8 @@ final class TelegramService: ObservableObject {
         return saved
     }
 
-    /// Loads initial history once per chat instead of re-fetching on every open.
-    func ensureInitialHistoryLoaded(for chatId: Int64, maxBatches: Int = 6) {
+    /// Loads initial history once per chat: instant local tdlib-db first, then 1 lightweight page from server.
+    func ensureInitialHistoryLoaded(for chatId: Int64) {
         if initialHistoryLoadedChatIds.contains(chatId), !(messagesByChat[chatId]?.isEmpty ?? true) {
             return
         }
@@ -150,45 +151,73 @@ final class TelegramService: ObservableObject {
         initialHistoryLoadedChatIds.insert(chatId)
         loadingHistoryChatIds.insert(chatId)
 
+        let savedAnchorId = restoreLastViewedMessageId(for: chatId)
+
         Task {
             defer { loadingHistoryChatIds.remove(chatId) }
 
-            for _ in 0..<maxBatches {
-                let existing = messagesByChat[chatId] ?? []
-                let fromMessageId = existing.first?.id ?? 0
-
-                do {
-                    let result = try await client.getChatHistory(
-                        chatId: chatId,
-                        fromMessageId: fromMessageId,
-                        limit: 50,
-                        offset: 0,
-                        onlyLocal: false
-                    )
-                    let rawMessages = result.messages ?? []
-                    if rawMessages.isEmpty {
-                        exhaustedHistoryChatIds.insert(chatId)
-                        break
+            // 1. Instant local read from tdlib-db (zero network)
+            if let anchorId = savedAnchorId {
+                if let localAnchor = try? await client.getChatHistory(
+                    chatId: chatId,
+                    fromMessageId: anchorId,
+                    limit: 40,
+                    offset: -15,
+                    onlyLocal: true
+                ) {
+                    let items = (localAnchor.messages ?? []).map { makeMessageItem(from: $0) }
+                    if !items.isEmpty {
+                        mergeMessages(items, into: chatId)
                     }
+                }
+            }
 
-                    let items = rawMessages.map { makeMessageItem(from: $0) }
-                    let previousCount = messagesByChat[chatId]?.count ?? 0
+            if let localLatest = try? await client.getChatHistory(
+                chatId: chatId,
+                fromMessageId: 0,
+                limit: 40,
+                offset: 0,
+                onlyLocal: true
+            ) {
+                let items = (localLatest.messages ?? []).map { makeMessageItem(from: $0) }
+                if !items.isEmpty {
                     mergeMessages(items, into: chatId)
-                    let newCount = messagesByChat[chatId]?.count ?? 0
+                }
+            }
 
-                    for item in items {
-                        if let media = item.media, media.kind == .photo {
-                            requestFileDownload(fileId: media.fileId, priority: 8)
+            // 2. Single lightweight page from server to catch messages received while offline
+            do {
+                let remoteLatest = try await client.getChatHistory(
+                    chatId: chatId,
+                    fromMessageId: 0,
+                    limit: 35,
+                    offset: 0,
+                    onlyLocal: false
+                )
+                let remoteItems = (remoteLatest.messages ?? []).map { makeMessageItem(from: $0) }
+                if !remoteItems.isEmpty {
+                    mergeMessages(remoteItems, into: chatId)
+                }
+
+                // If user's saved reading anchor isn't in local cache yet, fetch its small surrounding window once
+                if let anchorId = savedAnchorId,
+                   !(messagesByChat[chatId]?.contains(where: { $0.id == anchorId }) ?? false) {
+                    if let remoteAnchor = try? await client.getChatHistory(
+                        chatId: chatId,
+                        fromMessageId: anchorId,
+                        limit: 35,
+                        offset: -15,
+                        onlyLocal: false
+                    ) {
+                        let anchorItems = (remoteAnchor.messages ?? []).map { makeMessageItem(from: $0) }
+                        if !anchorItems.isEmpty {
+                            mergeMessages(anchorItems, into: chatId)
                         }
                     }
-
-                    if newCount == previousCount {
-                        exhaustedHistoryChatIds.insert(chatId)
-                        break
-                    }
-                } catch {
+                }
+            } catch {
+                if (messagesByChat[chatId] ?? []).isEmpty {
                     statusBanner = "History error: \(error.localizedDescription)"
-                    break
                 }
             }
         }
@@ -587,6 +616,47 @@ final class TelegramService: ObservableObject {
         }
     }
 
+    func searchChatMessages(chatId: Int64, query: String, limit: Int = 8) async -> [MessageItem] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let client, !trimmed.isEmpty else { return [] }
+        do {
+            let result = try await client.searchChatMessages(
+                chatId: chatId,
+                filter: nil,
+                fromMessageId: 0,
+                limit: limit,
+                offset: 0,
+                query: trimmed,
+                senderId: nil,
+                topicId: nil
+            )
+            return result.messages.map { makeMessageItem(from: $0) }
+        } catch {
+            return []
+        }
+    }
+
+    func jumpToMessage(chatId: Int64, messageId: Int64) {
+        Task {
+            let alreadyLoaded = messagesByChat[chatId]?.contains(where: { $0.id == messageId }) ?? false
+            if !alreadyLoaded, let client {
+                if let result = try? await client.getChatHistory(
+                    chatId: chatId,
+                    fromMessageId: messageId,
+                    limit: 35,
+                    offset: -15,
+                    onlyLocal: false
+                ) {
+                    let items = (result.messages ?? []).map { makeMessageItem(from: $0) }
+                    if !items.isEmpty {
+                        mergeMessages(items, into: chatId)
+                    }
+                }
+            }
+            pendingJumpTarget = MessageJumpTarget(chatId: chatId, messageId: messageId)
+        }
+    }
+
     func logout() {
         guard let client else { return }
         Task {
@@ -639,6 +709,28 @@ final class TelegramService: ObservableObject {
                 list[idx].reactions = extractReactions(from: infoUpdate.interactionInfo)
                 messagesByChat[infoUpdate.chatId] = list
             }
+
+        case .updateMessageSendSucceeded(let sendUpdate):
+            let item = makeMessageItem(from: sendUpdate.message)
+            if var list = messagesByChat[item.chatId] {
+                list.removeAll { $0.id == sendUpdate.oldMessageId }
+                messagesByChat[item.chatId] = list
+            }
+            allRecentMessages.removeAll { $0.id == sendUpdate.oldMessageId }
+            mergeMessages([item], into: item.chatId)
+            allRecentMessages.insert(item, at: 0)
+            if allRecentMessages.count > 500 {
+                allRecentMessages.removeLast(allRecentMessages.count - 500)
+            }
+
+        case .updateMessageSendFailed(let failUpdate):
+            let item = makeMessageItem(from: failUpdate.message)
+            if var list = messagesByChat[item.chatId] {
+                list.removeAll { $0.id == failUpdate.oldMessageId }
+                messagesByChat[item.chatId] = list
+            }
+            mergeMessages([item], into: item.chatId)
+            statusBanner = "发送失败：\(failUpdate.error.message)"
 
         case .updateNewChat(let newChat):
             rawChatsById[newChat.chat.id] = newChat.chat
@@ -732,6 +824,13 @@ final class TelegramService: ObservableObject {
                 summary.unreadCount = readUpdate.unreadCount
                 summary.lastReadInboxMessageId = readUpdate.lastReadInboxMessageId
                 chatMap[readUpdate.chatId] = summary
+                refreshSortedChats()
+            }
+
+        case .updateChatReadOutbox(let readOutboxUpdate):
+            if var summary = chatMap[readOutboxUpdate.chatId] {
+                summary.lastReadOutboxMessageId = readOutboxUpdate.lastReadOutboxMessageId
+                chatMap[readOutboxUpdate.chatId] = summary
                 refreshSortedChats()
             }
 
@@ -898,6 +997,7 @@ final class TelegramService: ObservableObject {
             canSendMessages: chat.permissions.canSendBasicMessages,
             avatarFileId: avatarId,
             lastReadInboxMessageId: chat.lastReadInboxMessageId,
+            lastReadOutboxMessageId: chat.lastReadOutboxMessageId,
             isPinned: isPinned,
             isMuted: chat.notificationSettings.muteFor > 0,
             isForum: isForum,
@@ -956,6 +1056,7 @@ final class TelegramService: ObservableObject {
             media: extracted.media,
             reactions: extractReactions(from: message.interactionInfo),
             isEdited: message.editDate > 0,
+            isPending: message.sendingState != nil,
             forumTopicId: forumTopicId,
             inlineButtons: extractInlineButtons(from: message.replyMarkup)
         )
@@ -1012,5 +1113,36 @@ final class TelegramService: ObservableObject {
         }
         existing = byId.values.sorted { $0.id < $1.id }
         messagesByChat[chatId] = existing
+    }
+
+    func fetchMessageViewers(chatId: Int64, messageId: Int64) async -> [MessageViewerItem] {
+        guard let client else { return [] }
+        do {
+            let result = try await client.getMessageViewers(chatId: chatId, messageId: messageId)
+            var items: [MessageViewerItem] = []
+            for viewer in result.viewers {
+                if usersById[viewer.userId] == nil {
+                    if let user = try? await client.getUser(userId: viewer.userId) {
+                        let fullName = [user.firstName, user.lastName]
+                            .filter { !$0.isEmpty }
+                            .joined(separator: " ")
+                        usersById[user.id] = fullName.isEmpty ? "User \(user.id)" : fullName
+                        if let smallPhotoId = user.profilePhoto?.small.id {
+                            userAvatarsById[user.id] = smallPhotoId
+                            requestFileDownload(fileId: smallPhotoId, priority: 4)
+                        }
+                    }
+                }
+                items.append(MessageViewerItem(
+                    id: viewer.userId,
+                    name: usersById[viewer.userId] ?? "User \(viewer.userId)",
+                    avatarFileId: userAvatarsById[viewer.userId],
+                    viewDate: Foundation.Date(timeIntervalSince1970: TimeInterval(viewer.viewDate))
+                ))
+            }
+            return items
+        } catch {
+            return []
+        }
     }
 }

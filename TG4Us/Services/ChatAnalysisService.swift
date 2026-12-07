@@ -1,5 +1,15 @@
 import Foundation
 
+enum ChatAnalysisScope: String, CaseIterable, Identifiable {
+    case unread = "未读消息"
+    case last24Hours = "最近 24 小时"
+    case last7Days = "最近 7 天"
+    case recent50 = "最近 50 条"
+    case recent150 = "最近 150 条"
+
+    var id: String { rawValue }
+}
+
 @MainActor
 final class ChatAnalysisService: ObservableObject {
     @Published var config: AIConfig
@@ -7,6 +17,7 @@ final class ChatAnalysisService: ObservableObject {
     @Published var analysisProgressText: String?
     @Published var lastError: String?
     @Published var activeModelBanner: ModelCallBanner?
+    @Published var summariesByChat: [Int64: [ChatSummaryRecord]] = [:]
 
     private let provider = OpenAICompatibleProvider()
     private let router = SmartAIRouter()
@@ -40,10 +51,67 @@ final class ChatAnalysisService: ObservableObject {
         }
     }
 
+    func loadSummaries(forChatId chatId: Int64) {
+        if let list = try? db.fetchChatSummaries(forChatId: chatId, limit: 20) {
+            summariesByChat[chatId] = list
+        }
+    }
+
+    func deleteSummary(id: Int64, chatId: Int64) {
+        try? db.deleteChatSummary(id: id)
+        loadSummaries(forChatId: chatId)
+    }
+
+    func clearSummaries(forChatId chatId: Int64) {
+        try? db.clearChatSummaries(forChatId: chatId)
+        summariesByChat[chatId] = []
+    }
+
+    func markdownText(for result: ChatAnalysisResult, chatTitle: String, scopeLabel: String, createdAt: Foundation.Date? = nil) -> String {
+        var lines: [String] = ["# \(chatTitle) · AI 总结（\(scopeLabel)）"]
+        if let createdAt {
+            let df = DateFormatter()
+            df.dateFormat = "yyyy-MM-dd HH:mm"
+            lines.append("> 生成时间：\(df.string(from: createdAt))")
+        }
+        lines.append("")
+        lines.append("## 核心总览")
+        lines.append(result.overallSummary.isEmpty ? "暂无总览" : result.overallSummary)
+        lines.append("")
+        lines.append("## 事件脉络 (\(result.events.count))")
+        if result.events.isEmpty {
+            lines.append("- 暂无独立事件")
+        } else {
+            for ev in result.events {
+                let due = ev.dueDate.map { " | 截止：\($0)" } ?? ""
+                let people = ev.participants.isEmpty ? "" : " | 参与人：\(ev.participants.joined(separator: ", "))"
+                lines.append("- **\(ev.title)** [\(ev.status.displayLabel)]\(people)\(due)")
+                if !ev.summary.isEmpty {
+                    lines.append("  \(ev.summary)")
+                }
+            }
+        }
+        lines.append("")
+        lines.append("## 群聊人物动态 (\(result.people.count))")
+        if result.people.isEmpty {
+            lines.append("- 暂无显著人物动态")
+        } else {
+            for p in result.people {
+                lines.append("- **\(p.name)**：\(p.roleOrState)")
+                for item in p.keyContributions {
+                    lines.append("  - \(item)")
+                }
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     func analyze(
         chatId: Int64,
         chatTitle: String,
         messages: [MessageItem],
+        scope: ChatAnalysisScope = .recent150,
+        lastReadInboxMessageId: Int64 = 0,
         options: AIExecutionOptions = AIExecutionOptions(),
         fileURLResolver: ((Int) -> URL?)? = nil
     ) async -> ChatAnalysisResult? {
@@ -66,8 +134,8 @@ final class ChatAnalysisService: ObservableObject {
                 "- \($0.displayName)(uid:\($0.userId)) [\($0.roleTags)]：\($0.traitsSummary)"
             }.joined(separator: "\n")
 
-        // Memory-First path: reuse stored Memory + only scan un-synced tail messages!
-        if !storedEvents.isEmpty {
+        // Memory-First path when using default full recent scope and stored Memory already exists
+        if scope == .recent150, !storedEvents.isEmpty {
             let wmId = watermark?.lastProcessedMsgId ?? 0
             let wmDate = watermark?.lastProcessedDate
 
@@ -88,9 +156,10 @@ final class ChatAnalysisService: ObservableObject {
 
             logger.log("INFO", "[ChatAnalysis] Memory-First chat=\(chatTitle)(\(chatId)) storedEvents=\(storedEvents.count) unsyncedTail=\(unsyncedTail.count)")
 
+            let finalResult: ChatAnalysisResult?
             if unsyncedTail.isEmpty {
                 analysisProgressText = "正在从 Memory 快速生成「\(chatTitle)」脉络总览..."
-                return await runSingleSynthesis(
+                finalResult = await runSingleSynthesis(
                     chatTitle: chatTitle,
                     memoryContext: "【已沉淀事件记忆】：\n\(eventsContext)\n\n\(peopleContextText)",
                     transcript: "（水位线之后暂无新的未处理消息，请直接基于以上已沉淀记忆整合输出结构化总结。）",
@@ -105,7 +174,7 @@ final class ChatAnalysisService: ObservableObject {
                     fileURLResolver: fileURLResolver,
                     maxImages: 3
                 )
-                return await runSingleSynthesis(
+                finalResult = await runSingleSynthesis(
                     chatTitle: chatTitle,
                     memoryContext: "【已沉淀事件记忆】：\n\(eventsContext)\n\n\(peopleContextText)",
                     transcript: transcript,
@@ -113,19 +182,54 @@ final class ChatAnalysisService: ObservableObject {
                     isMemoryBacked: true
                 )
             }
+            if let finalResult {
+                _ = try? db.saveChatSummary(chatId: chatId, chatTitle: chatTitle, scopeLabel: scope.rawValue, result: finalResult)
+                loadSummaries(forChatId: chatId)
+            }
+            return finalResult
         }
 
-        // Fallback path (no Memory yet): summarize up to recent 150 messages in chunks
-        guard !messages.isEmpty else {
+        // Targeted scope path (Unread / 24h / 7d / 50 / Cold-start 150)
+        let targetMessages: [MessageItem]
+        switch scope {
+        case .unread:
+            let unread = lastReadInboxMessageId > 0 ? messages.filter { $0.id > lastReadInboxMessageId } : []
+            if unread.isEmpty {
+                lastError = "当前已加载消息中没有未读消息，可切换为「最近 24 小时」或「最近 50 条」。"
+                return nil
+            }
+            targetMessages = Array(unread.suffix(150))
+        case .last24Hours:
+            let cutoff = Foundation.Date().addingTimeInterval(-86_400)
+            let filtered = messages.filter { $0.date >= cutoff }
+            if filtered.isEmpty {
+                lastError = "最近 24 小时内暂无已加载消息。"
+                return nil
+            }
+            targetMessages = Array(filtered.suffix(150))
+        case .last7Days:
+            let cutoff = Foundation.Date().addingTimeInterval(-7 * 86_400)
+            let filtered = messages.filter { $0.date >= cutoff }
+            if filtered.isEmpty {
+                lastError = "最近 7 天内暂无已加载消息。"
+                return nil
+            }
+            targetMessages = Array(filtered.suffix(150))
+        case .recent50:
+            targetMessages = Array(messages.suffix(50))
+        case .recent150:
+            targetMessages = Array(messages.suffix(150))
+        }
+
+        guard !targetMessages.isEmpty else {
             lastError = "当前会话暂无消息可供分析。"
             return nil
         }
 
-        let targetMessages = Array(messages.suffix(150))
         let maxPerChunk = (options.includeImages || options.includeVideo) ? 35 : 50
         let maxCharsPerChunk = (options.includeImages || options.includeVideo) ? 8_000 : 12_000
         let chunks = TranscriptBuilder.chunkMessages(targetMessages, maxCount: maxPerChunk, maxChars: maxCharsPerChunk)
-        logger.log("INFO", "[ChatAnalysis] Cold-Start chat=\(chatTitle) msgs=\(targetMessages.count) chunks=\(chunks.count)")
+        logger.log("INFO", "[ChatAnalysis] Scope=\(scope.rawValue) chat=\(chatTitle) msgs=\(targetMessages.count) chunks=\(chunks.count)")
 
         var rollingResult: ChatAnalysisResult?
 
@@ -133,7 +237,7 @@ final class ChatAnalysisService: ObservableObject {
             for (idx, chunk) in chunks.enumerated() {
                 analysisProgressText = chunks.count > 1
                     ? "正在分段梳理第 \(idx + 1)/\(chunks.count) 批（\(chunk.count) 条消息）..."
-                    : "正在梳理「\(chatTitle)」的事件脉络..."
+                    : "正在梳理「\(chatTitle)」（\(scope.rawValue)，\(chunk.count) 条消息）..."
 
                 let (transcript, imageDataURLs) = TranscriptBuilder.buildWithImages(
                     from: chunk,
@@ -149,7 +253,7 @@ final class ChatAnalysisService: ObservableObject {
                 }
 
                 guard let decoded = try await executeAnalysisCall(
-                    chatTitle: "\(chatTitle)（第 \(idx + 1)/\(chunks.count) 批）",
+                    chatTitle: "\(chatTitle)（\(scope.rawValue) · 第 \(idx + 1)/\(chunks.count) 批）",
                     memoryContext: priorContext,
                     transcript: transcript,
                     imageDataURLs: imageDataURLs
@@ -157,6 +261,10 @@ final class ChatAnalysisService: ObservableObject {
                     continue
                 }
                 rollingResult = decoded
+            }
+            if let rollingResult {
+                _ = try? db.saveChatSummary(chatId: chatId, chatTitle: chatTitle, scopeLabel: scope.rawValue, result: rollingResult)
+                loadSummaries(forChatId: chatId)
             }
             return rollingResult
         } catch {
@@ -254,15 +362,33 @@ final class ChatAnalysisService: ObservableObject {
             ],
             temperature: 0.2,
             jsonMode: imageDataURLs.isEmpty,
+            validator: { rawOutput in
+                _ = try Self.decodeAndValidateResult(from: rawOutput, modelName: "candidate")
+            },
             onStatus: { [weak self] banner in
                 self?.activeModelBanner = banner
             }
         )
 
-        let jsonString = OpenAICompatibleProvider.extractJSONObject(from: routed.content)
+        return try Self.decodeAndValidateResult(from: routed.content, modelName: routed.usedModel)
+    }
+
+    private static func decodeAndValidateResult(from raw: String, modelName: String) throws -> ChatAnalysisResult {
+        let jsonString = OpenAICompatibleProvider.extractJSONObject(from: raw)
         guard let data = jsonString.data(using: .utf8) else {
-            throw AIProviderError.invalidJSON(routed.content)
+            throw AIProviderError.invalidJSON(raw)
         }
-        return try JSONDecoder().decode(ChatAnalysisResult.self, from: data)
+        let decoded = try JSONDecoder().decode(ChatAnalysisResult.self, from: data)
+        if decoded.overallSummary.isEmpty && decoded.events.isEmpty && decoded.people.isEmpty {
+            AILogger.shared.log("WARN", "[ChatAnalysis] Empty decoded summary from model=\(modelName) raw=\(String(raw.prefix(300)))")
+            let plainText = raw
+                .replacingOccurrences(of: #"<think>[\s\S]*?</think>"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !plainText.isEmpty && plainText != "{}" && plainText != "[]" {
+                return ChatAnalysisResult(overallSummary: plainText, events: [], people: [])
+            }
+            throw AIProviderError.invalidJSON("模型 \(modelName) 返回了空总结内容，已触发备选模型切换。")
+        }
+        return decoded
     }
 }

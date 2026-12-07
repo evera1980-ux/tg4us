@@ -205,3 +205,56 @@ struct PersonWorkloadSummary: Identifiable, Equatable {
         lhs.delayedTaskCount == rhs.delayedTaskCount
     }
 }
+
+struct AssistantQARecord: Codable, FetchableRecord, PersistableRecord, Identifiable, Equatable {
+    static let databaseTableName = "assistant_qa_history"
+
+    var id: Int64?
+    var chatId: Int64?
+    var chatTitle: String
+    var question: String
+    var answer: String
+    var createdAt: Foundation.Date
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case chatId = "chat_id"
+        case chatTitle = "chat_title"
+        case question
+        case answer
+        case createdAt = "created_at"
+    }
+
+    mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+}
+
+struct ChatSummaryRecord: Codable, FetchableRecord, PersistableRecord, Identifiable, Equatable {
+    static let databaseTableName = "chat_summaries"
+
+    var id: Int64?
+    var chatId: Int64
+    var chatTitle: String
+    var scopeLabel: String
+    var resultJson: String
+    var createdAt: Foundation.Date
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case chatId = "chat_id"
+        case chatTitle = "chat_title"
+        case scopeLabel = "scope_label"
+        case resultJson = "result_json"
+        case createdAt = "created_at"
+    }
+
+    mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = inserted.rowID
+    }
+
+    func decodedResult() -> ChatAnalysisResult? {
+        guard let data = resultJson.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(ChatAnalysisResult.self, from: data)
+    }
+}

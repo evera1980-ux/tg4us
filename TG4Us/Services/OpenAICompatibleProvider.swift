@@ -228,7 +228,7 @@ struct OpenAICompatibleProvider {
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 35
+        request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !trimmedKey.isEmpty {
             request.setValue("Bearer \(trimmedKey)", forHTTPHeaderField: "Authorization")

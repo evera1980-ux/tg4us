@@ -25,6 +25,7 @@
 		4E418402FDDCE675736C7234 /* ChatAnalysisSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3186D0A2E87B291FCB36B972 /* ChatAnalysisSheet.swift */; };
 		566A19C3CBE8CD8E25FA6BE8 /* VectorMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4E074DAC4D9118C46781A8 /* VectorMath.swift */; };
 		59CBC2B3DAC94274B9318100 /* ChatDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843521D1F1B9EF2435F37619 /* ChatDetailView.swift */; };
+		5F7F16E646A540FF4BA74C96 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 674FC9A1E3BCCF2CA68A4640 /* Assets.xcassets */; };
 		6769AFA3030923FE21F349EE /* TelegramService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B9433891EA72C38E11286EC /* TelegramService.swift */; };
 		6C681F62721B65E35FDCA617 /* MemoryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBFC1FAC01FEAEEA643C2AFA /* MemoryService.swift */; };
 		7427E6A0099319896F53E28B /* ChatAnalysisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF900CD8F3DC9D92EBD581E2 /* ChatAnalysisService.swift */; };
@@ -62,6 +63,7 @@
 		5BCA455FDF452CBB38186B9B /* AIConfirmationSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConfirmationSheet.swift; sourceTree = "<group>"; };
 		63FC928FFDCA90B3B7F14F27 /* OpenAICompatibleProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAICompatibleProvider.swift; sourceTree = "<group>"; };
 		646DB378A292F52A15456F6F /* SeedMemoryImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedMemoryImporter.swift; sourceTree = "<group>"; };
+		674FC9A1E3BCCF2CA68A4640 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		6B9433891EA72C38E11286EC /* TelegramService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelegramService.swift; sourceTree = "<group>"; };
 		6E4E074DAC4D9118C46781A8 /* VectorMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VectorMath.swift; sourceTree = "<group>"; };
 		7642BD8A8E7E30A61028E721 /* TranslationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationService.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 		5C7C2ACE4ACF3D409D755710 /* TG4Us */ = {
 			isa = PBXGroup;
 			children = (
+				674FC9A1E3BCCF2CA68A4640 /* Assets.xcassets */,
 				A10EC8E192211586B7C14714 /* App */,
 				F6439A7C8BA059AF93FEAFB5 /* Models */,
 				E7D056888C889E63641CBA1A /* Resources */,
@@ -300,6 +303,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5F7F16E646A540FF4BA74C96 /* Assets.xcassets in Resources */,
 				FBDAB0EA5CF208708EEEEA03 /* murmur_seed_memory.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -356,6 +360,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				ENABLE_APP_SANDBOX = YES;
@@ -507,6 +512,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				DEVELOPMENT_TEAM = 3N2FUK7M23;
 				ENABLE_APP_SANDBOX = YES;

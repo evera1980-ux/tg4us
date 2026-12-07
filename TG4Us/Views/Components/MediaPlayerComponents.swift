@@ -113,19 +113,20 @@ struct MessageMediaView: View {
     @ViewBuilder
     private var photoView: some View {
         #if os(macOS)
-        let maxW: CGFloat = 380
-        let maxH: CGFloat = 420
+        let maxW: CGFloat = 540
+        let maxH: CGFloat = 560
         #else
-        let maxW: CGFloat = 300
-        let maxH: CGFloat = 360
+        let maxW: CGFloat = 330
+        let maxH: CGFloat = 440
         #endif
 
         if let url = localURL, let platformImage = PlatformImageLoader.load(fromFile: url.path) {
             Image(platformImage: platformImage)
                 .resizable()
-                .scaledToFit()
+                .aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .frame(maxWidth: maxW, maxHeight: maxH)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .onTapGesture {
                     showFullScreenImage = true
                 }
@@ -139,8 +140,8 @@ struct MessageMediaView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .frame(width: 240, height: 180)
-            .background(Color.tertiaryFill, in: RoundedRectangle(cornerRadius: 14))
+            .frame(width: 260, height: 190)
+            .background(Color.tertiaryFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
@@ -446,23 +447,39 @@ private struct FullScreenImageSheet: View {
     let image: PlatformImage
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.black.ignoresSafeArea()
-                Image(platformImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .ignoresSafeArea()
-            }
-            .toolbar {
-                ToolbarItem(placement: .platformTrailing) {
-                    Button("关闭") { dismiss() }
-                        .foregroundStyle(.white)
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+
+            Image(platformImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(16)
+
+            Button {
+                dismiss()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                    Text("关闭")
+                        .font(.subheadline.weight(.semibold))
                 }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Color.white.opacity(0.22), in: Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                )
             }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .padding(16)
         }
         #if os(macOS)
-        .frame(minWidth: 520, minHeight: 420)
+        .frame(minWidth: 680, minHeight: 540)
         #endif
     }
 }

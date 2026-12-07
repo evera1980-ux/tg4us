@@ -150,14 +150,36 @@ struct ChatAnalysisResult: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case overallSummary = "overall_summary"
+        case overallSummaryCamel = "overallSummary"
+        case summary
+        case overview
         case events
         case people
     }
 
+    init(overallSummary: String, events: [ExtractedEvent], people: [ExtractedPersonFact]) {
+        self.overallSummary = overallSummary
+        self.events = events
+        self.people = people
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        overallSummary = (try? c.decode(String.self, forKey: .overallSummary)) ?? ""
+        let s1 = (try? c.decode(String.self, forKey: .overallSummary)) ?? ""
+        let s2 = (try? c.decode(String.self, forKey: .overallSummaryCamel)) ?? ""
+        let s3 = (try? c.decode(String.self, forKey: .summary)) ?? ""
+        let s4 = (try? c.decode(String.self, forKey: .overview)) ?? ""
+        overallSummary = [s1, s2, s3, s4]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
         events = (try? c.decode([ExtractedEvent].self, forKey: .events)) ?? []
         people = (try? c.decode([ExtractedPersonFact].self, forKey: .people)) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(overallSummary, forKey: .overallSummary)
+        try c.encode(events, forKey: .events)
+        try c.encode(people, forKey: .people)
     }
 }

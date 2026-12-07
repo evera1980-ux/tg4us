@@ -70,6 +70,8 @@ struct AuthView: View {
                     }
                 }
             }
+            .platformScrollDismissesKeyboard()
+            .platformKeyboardDoneToolbar()
             .navigationTitle("Sign In")
             .toolbar {
                 ToolbarItem(placement: .platformTrailing) {

@@ -60,34 +60,53 @@ enum AITaskKind: String {
 }
 
 enum NvidiaModelCatalog {
+    /// Verified working NVIDIA NIM chat/multimodal/translation models (probed sequentially on 2026-12-07).
+    static let verifiedAvailableChatModels: [String] = [
+        "nvidia/nemotron-3-ultra-550b-a55b",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "nvidia/nemotron-3.5-bolt-e4b",
+        "minimaxai/minimax-m3.1-flash",
+        "mistralai/mistral-large-4-1t-a52b",
+        "stepfun-ai/step-5-preview",
+        "nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "poolside/laguna-xs-2.1",
+        "thinkingmachines/inkling-2-small",
+        "nvidia/riva-translate-4b-instruct-v2"
+    ]
+
     static let chatFallbackChains: [AITaskKind: [String]] = [
         .fastSummary: [
             "nvidia/nemotron-3-ultra-550b-a55b",
-            "nvidia/nemotron-3.5-bolt-e4b",
             "nvidia/nemotron-3.5-lightning-30b-a3b",
-            "minimaxai/minimax-m3.1-flash"
+            "minimaxai/minimax-m3.1-flash",
+            "nvidia/nemotron-3.5-bolt-e4b",
+            "mistralai/mistral-large-4-1t-a52b"
         ],
         .memoryExtraction: [
-            "nvidia/nemotron-3.5-bolt-e4b",
             "nvidia/nemotron-3-ultra-550b-a55b",
+            "nvidia/nemotron-3.5-lightning-30b-a3b",
             "mistralai/mistral-large-4-1t-a52b",
-            "nvidia/nemotron-3.5-lightning-30b-a3b"
+            "nvidia/nemotron-3.5-bolt-e4b",
+            "minimaxai/minimax-m3.1-flash"
         ],
         .longContext: [
-            "moonshotai/kimi-k3.1-pro",
             "nvidia/nemotron-3-ultra-550b-a55b",
-            "mistralai/mistral-large-4-1t-a52b"
+            "mistralai/mistral-large-4-1t-a52b",
+            "stepfun-ai/step-5-preview",
+            "nvidia/nemotron-3.5-lightning-30b-a3b"
         ],
         .assistantQA: [
             "nvidia/nemotron-3-ultra-550b-a55b",
             "mistralai/mistral-large-4-1t-a52b",
             "stepfun-ai/step-5-preview",
-            "nvidia/nemotron-3.5-bolt-e4b"
+            "minimaxai/minimax-m3.1-flash",
+            "nvidia/nemotron-3.5-lightning-30b-a3b"
         ],
         .vision: [
             "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            "moonshotai/kimi-k3.1-pro",
-            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "nvidia/nemotron-3-ultra-550b-a55b"
         ]
     ]
 

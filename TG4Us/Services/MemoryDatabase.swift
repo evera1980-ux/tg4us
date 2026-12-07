@@ -140,6 +140,40 @@ final class MemoryDatabase {
             }
         }
 
+        migrator.registerMigration("v7_assistant_qa_history") { db in
+            try db.create(table: "assistant_qa_history", ifNotExists: true) { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("chat_id", .integer)
+                t.column("chat_title", .text).notNull().defaults(to: "")
+                t.column("question", .text).notNull()
+                t.column("answer", .text).notNull()
+                t.column("created_at", .datetime).notNull()
+            }
+            try db.create(
+                index: "idx_assistant_qa_chat_date",
+                on: "assistant_qa_history",
+                columns: ["chat_id", "created_at"],
+                ifNotExists: true
+            )
+        }
+
+        migrator.registerMigration("v8_chat_summaries") { db in
+            try db.create(table: "chat_summaries", ifNotExists: true) { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("chat_id", .integer).notNull()
+                t.column("chat_title", .text).notNull()
+                t.column("scope_label", .text).notNull()
+                t.column("result_json", .text).notNull()
+                t.column("created_at", .datetime).notNull()
+            }
+            try db.create(
+                index: "idx_chat_summaries_chat_date",
+                on: "chat_summaries",
+                columns: ["chat_id", "created_at"],
+                ifNotExists: true
+            )
+        }
+
         return migrator
     }
 
@@ -607,6 +641,7 @@ final class MemoryDatabase {
             try db.execute(sql: "DELETE FROM event_participants")
             try db.execute(sql: "DELETE FROM events")
             try db.execute(sql: "DELETE FROM people")
+            try db.execute(sql: "DELETE FROM assistant_qa_history")
             try db.execute(sql: "UPDATE sync_watermarks SET last_processed_msg_id = 0, last_processed_date = NULL, last_synced_at = NULL")
         }
     }
@@ -651,6 +686,92 @@ final class MemoryDatabase {
                 """,
                 arguments: [chatId, messageId, targetLanguage, translatedText, Foundation.Date()]
             )
+        }
+    }
+
+    // MARK: - Assistant Q&A History
+
+    func saveQARecord(chatId: Int64?, chatTitle: String, question: String, answer: String) throws -> AssistantQARecord {
+        try dbQueue.write { db in
+            var record = AssistantQARecord(
+                id: nil,
+                chatId: chatId,
+                chatTitle: chatTitle,
+                question: question,
+                answer: answer,
+                createdAt: Foundation.Date()
+            )
+            try record.insert(db)
+            return record
+        }
+    }
+
+    func fetchQAHistory(forChatId chatId: Int64? = nil, limit: Int = 50) throws -> [AssistantQARecord] {
+        try dbQueue.read { db in
+            var request = AssistantQARecord
+                .order(Column("created_at").desc)
+                .limit(limit)
+            if let chatId {
+                request = request.filter(Column("chat_id") == chatId)
+            }
+            return try request.fetchAll(db)
+        }
+    }
+
+    func deleteQARecord(id: Int64) throws {
+        try dbQueue.write { db in
+            _ = try AssistantQARecord.deleteOne(db, key: id)
+        }
+    }
+
+    func clearQAHistory(forChatId chatId: Int64? = nil) throws {
+        try dbQueue.write { db in
+            if let chatId {
+                try db.execute(sql: "DELETE FROM assistant_qa_history WHERE chat_id = ?", arguments: [chatId])
+            } else {
+                try db.execute(sql: "DELETE FROM assistant_qa_history")
+            }
+        }
+    }
+
+    // MARK: - Chat Summaries Persistence
+
+    func saveChatSummary(chatId: Int64, chatTitle: String, scopeLabel: String, result: ChatAnalysisResult) throws -> ChatSummaryRecord {
+        let data = try JSONEncoder().encode(result)
+        let json = String(data: data, encoding: .utf8) ?? "{}"
+        return try dbQueue.write { db in
+            var record = ChatSummaryRecord(
+                id: nil,
+                chatId: chatId,
+                chatTitle: chatTitle,
+                scopeLabel: scopeLabel,
+                resultJson: json,
+                createdAt: Foundation.Date()
+            )
+            try record.insert(db)
+            return record
+        }
+    }
+
+    func fetchChatSummaries(forChatId chatId: Int64, limit: Int = 20) throws -> [ChatSummaryRecord] {
+        try dbQueue.read { db in
+            try ChatSummaryRecord
+                .filter(Column("chat_id") == chatId)
+                .order(Column("created_at").desc)
+                .limit(limit)
+                .fetchAll(db)
+        }
+    }
+
+    func deleteChatSummary(id: Int64) throws {
+        try dbQueue.write { db in
+            _ = try ChatSummaryRecord.deleteOne(db, key: id)
+        }
+    }
+
+    func clearChatSummaries(forChatId chatId: Int64) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "DELETE FROM chat_summaries WHERE chat_id = ?", arguments: [chatId])
         }
     }
 }

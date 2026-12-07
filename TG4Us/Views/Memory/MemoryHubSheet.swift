@@ -6,6 +6,7 @@ struct MemoryHubSheet: View {
     let messages: [MessageItem]
     var fileURLResolver: ((Int) -> URL?)? = nil
 
+    @EnvironmentObject private var telegram: TelegramService
     @EnvironmentObject private var memory: MemoryService
     @EnvironmentObject private var aiService: ChatAnalysisService
     @Environment(\.dismiss) private var dismiss
@@ -29,6 +30,35 @@ struct MemoryHubSheet: View {
     @State private var eventFilter: String = "全部"
     @State private var questionText: String = ""
     @State private var assistantAnswer: String = ""
+    @State private var showAdvancedSettings = false
+    @State private var batchCountInput: String = ""
+    @State private var maxCharsInput: String = ""
+    @State private var delaySecondsInput: String = ""
+
+    private var averageMessageChars: Int {
+        let samples = messages
+            .suffix(200)
+            .map { $0.displayBody.count + 24 } // +24 chars for timestamp & sender prefix
+        guard !samples.isEmpty else { return 80 }
+        let total = samples.reduce(0, +)
+        return max(30, total / samples.count)
+    }
+
+    private var parsedBatchCount: Int {
+        max(1, min(500, Int(batchCountInput.trimmingCharacters(in: .whitespacesAndNewlines)) ?? memory.batchMessageCount))
+    }
+
+    private var parsedMaxChars: Int {
+        max(1_000, min(200_000, Int(maxCharsInput.trimmingCharacters(in: .whitespacesAndNewlines)) ?? memory.maxContextChars))
+    }
+
+    private var estimatedCharsForBatch: Int {
+        parsedBatchCount * averageMessageChars
+    }
+
+    private var estimatedBatchForContext: Int {
+        max(1, parsedMaxChars / max(1, averageMessageChars))
+    }
 
     private var isChatEnabled: Bool {
         memory.enabledChatIds.contains(chatId)
@@ -82,6 +112,7 @@ struct MemoryHubSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .navigationTitle("记忆沉淀 · \(chatTitle)")
             .platformInlineNavTitle()
+            .platformKeyboardDoneToolbar()
             .toolbar {
                 ToolbarItem(placement: .platformTrailing) {
                     Button("完成") { dismiss() }
@@ -132,6 +163,130 @@ struct MemoryHubSheet: View {
                 Text("多模态分析选项")
             } footer: {
                 Text("开启图片/语音/视频识别会显著增加 Token 消耗与处理耗时；关闭则仅分析文本消息。")
+            }
+
+            Section {
+                DisclosureGroup("高级设置（批处理与防限流）", isExpanded: $showAdvancedSettings) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("每批次消息数量")
+                            Spacer()
+                            TextField("50", text: $batchCountInput)
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 90)
+                                #if os(iOS)
+                                .keyboardType(.numberPad)
+                                #endif
+                                .onChange(of: batchCountInput) { _, newValue in
+                                    if let val = Int(newValue.trimmingCharacters(in: .whitespacesAndNewlines)), val >= 5 {
+                                        memory.batchMessageCount = min(500, val)
+                                    }
+                                }
+                            Text("条")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        HStack(spacing: 6) {
+                            Text("预估上下文：约 \(estimatedCharsForBatch) 字符（~\(max(1, estimatedCharsForBatch / 2)) Tokens，按均值 \(averageMessageChars) 字/条）")
+                                .font(.caption2)
+                                .foregroundStyle(.blue)
+                            Spacer()
+                            Button("填入上下文") {
+                                let clamped = max(1_000, min(200_000, estimatedCharsForBatch))
+                                memory.maxContextChars = clamped
+                                maxCharsInput = "\(clamped)"
+                            }
+                            .font(.caption2)
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                        }
+
+                        Text("单批消息越多，总请求次数越少；但单次内容过密可能遗漏细节，建议 25~60 条。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("单批上下文大小")
+                            Spacer()
+                            TextField("12000", text: $maxCharsInput)
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 90)
+                                #if os(iOS)
+                                .keyboardType(.numberPad)
+                                #endif
+                                .onChange(of: maxCharsInput) { _, newValue in
+                                    if let val = Int(newValue.trimmingCharacters(in: .whitespacesAndNewlines)), val >= 1_000 {
+                                        memory.maxContextChars = min(200_000, val)
+                                    }
+                                }
+                            Text("字符")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        HStack(spacing: 6) {
+                            Text("约合 ~\(max(1, parsedMaxChars / 2)) Tokens；按当前会话均值约可容纳 \(estimatedBatchForContext) 条/批")
+                                .font(.caption2)
+                                .foregroundStyle(.blue)
+                            Spacer()
+                            Button("填入条数") {
+                                let clamped = max(5, min(500, estimatedBatchForContext))
+                                memory.batchMessageCount = clamped
+                                batchCountInput = "\(clamped)"
+                            }
+                            .font(.caption2)
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                        }
+
+                        Text("增大上下文上限可保留更完整的连续语境并减少分片数，但单次 Token 消耗更高，小窗口模型可能截断或超时。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("每次请求延时")
+                            Spacer()
+                            TextField("1.0", text: $delaySecondsInput)
+                                .textFieldStyle(.roundedBorder)
+                                .multilineTextAlignment(.trailing)
+                                .frame(width: 90)
+                                #if os(iOS)
+                                .keyboardType(.decimalPad)
+                                #endif
+                                .onChange(of: delaySecondsInput) { _, newValue in
+                                    if let val = Double(newValue.trimmingCharacters(in: .whitespacesAndNewlines)), val >= 0 {
+                                        memory.requestDelaySeconds = min(60.0, val)
+                                    }
+                                }
+                            Text("秒")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Text("批次之间的冷却等待时间。适当增大可显著降低高频请求触发 429 限流或封号风险；设为 0 秒最快但最易限流。")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+
+                    Button("恢复默认高级参数") {
+                        memory.resetAdvancedSyncSettings()
+                        syncInputsFromMemory()
+                    }
+                    .font(.caption)
+                }
+            }
+            .onAppear {
+                syncInputsFromMemory()
             }
 
             if let banner = memory.activeModelBanner {
@@ -189,19 +344,7 @@ struct MemoryHubSheet: View {
                     .padding(.vertical, 4)
                 } else {
                     Button {
-                        if !isChatEnabled {
-                            memory.toggleChatMemory(chatId: chatId, chatTitle: chatTitle)
-                        }
-                        Task {
-                            await memory.syncChatMemory(
-                                chatId: chatId,
-                                chatTitle: chatTitle,
-                                messages: messages,
-                                config: aiService.config,
-                                options: options,
-                                fileURLResolver: fileURLResolver
-                            )
-                        }
+                        startMemorySync()
                     } label: {
                         Label("开始沉淀记忆", systemImage: "sparkles")
                             .frame(maxWidth: .infinity)
@@ -225,19 +368,84 @@ struct MemoryHubSheet: View {
         #if os(macOS)
         .formStyle(.grouped)
         #endif
+        .platformScrollDismissesKeyboard()
+    }
+
+    private func syncInputsFromMemory() {
+        batchCountInput = "\(memory.batchMessageCount)"
+        maxCharsInput = "\(memory.maxContextChars)"
+        delaySecondsInput = String(format: "%.1f", memory.requestDelaySeconds)
+    }
+
+    private func startMemorySync() {
+        if !isChatEnabled {
+            memory.toggleChatMemory(chatId: chatId, chatTitle: chatTitle)
+        }
+        Task {
+            await memory.syncChatMemory(
+                chatId: chatId,
+                chatTitle: chatTitle,
+                messages: messages,
+                config: aiService.config,
+                options: options,
+                fileURLResolver: fileURLResolver
+            )
+        }
     }
 
     // MARK: - Results Tab
 
     private var resultsView: some View {
         VStack(spacing: 0) {
-            Picker("", selection: $resultTab) {
-                ForEach(ResultSubTab.allCases) { sub in
-                    Text(sub.rawValue).tag(sub)
+            HStack(spacing: 10) {
+                Picker("", selection: $resultTab) {
+                    ForEach(ResultSubTab.allCases) { sub in
+                        Text(sub.rawValue).tag(sub)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+
+                if memory.isSyncing {
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.small)
+                        if memory.isPaused {
+                            Button {
+                                memory.resumeSync()
+                            } label: {
+                                Label("继续", systemImage: "play.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        } else {
+                            Button {
+                                memory.pauseSync()
+                            } label: {
+                                Label("暂停", systemImage: "pause.fill")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                        Button(role: .destructive) {
+                            memory.cancelSync()
+                        } label: {
+                            Image(systemName: "stop.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                } else {
+                    Button {
+                        startMemorySync()
+                    } label: {
+                        Label("沉淀记忆", systemImage: "sparkles")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(messages.isEmpty)
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .padding(.horizontal)
             .padding(.vertical, 8)
 
@@ -355,15 +563,31 @@ struct MemoryHubSheet: View {
     }
 
     private var askView: some View {
-        VStack(spacing: 12) {
+        let history = memory.qaHistory(forChatId: chatId)
+
+        return VStack(spacing: 12) {
             HStack(spacing: 8) {
                 TextField("针对本会话记忆提问...", text: $questionText)
                     .textFieldStyle(.roundedBorder)
+                    .onSubmit {
+                        hideKeyboard()
+                    }
                 Button {
                     let q = questionText.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !q.isEmpty else { return }
+                    questionText = ""
+                    hideKeyboard()
                     Task {
-                        assistantAnswer = await memory.askAssistant(question: "[\(chatTitle)] \(q)", config: aiService.config)
+                        assistantAnswer = await memory.askAssistant(
+                            question: "[\(chatTitle)] \(q)",
+                            chatId: chatId,
+                            chatTitle: chatTitle,
+                            loadedMessages: messages,
+                            config: aiService.config,
+                            rawMessageSearcher: { query in
+                                await telegram.searchChatMessages(chatId: chatId, query: query, limit: 8)
+                            }
+                        )
                     }
                 } label: {
                     Text(memory.isAnswering ? "思考中..." : "提问")
@@ -374,21 +598,111 @@ struct MemoryHubSheet: View {
             .padding(.horizontal)
             .padding(.top, 12)
 
-            if assistantAnswer.isEmpty {
+            if assistantAnswer.isEmpty && history.isEmpty {
                 Spacer()
                 ContentUnavailableView(
                     "Memory 助理问答",
                     systemImage: "sparkles.rectangle.stack",
-                    description: Text("输入问题，AI 将结合已沉淀的事件与人物记录作答。")
+                    description: Text("输入问题，AI 将结合已沉淀的事件与人物记录作答，并自动保存问答历史。")
                 )
                 Spacer()
             } else {
                 ScrollView {
-                    Text(assistantAnswer)
-                        .font(.body)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding()
+                    VStack(alignment: .leading, spacing: 14) {
+                        if !assistantAnswer.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(assistantAnswer)
+                                    .font(.body)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                                let citedIds = MemoryService.extractMessageCitations(from: assistantAnswer)
+                                if !citedIds.isEmpty {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text("引用原文溯源")
+                                            .font(.caption.bold())
+                                            .foregroundStyle(.secondary)
+                                        ScrollView(.horizontal, showsIndicators: false) {
+                                            HStack(spacing: 8) {
+                                                ForEach(citedIds, id: \.self) { msgId in
+                                                    Button {
+                                                        telegram.jumpToMessage(chatId: chatId, messageId: msgId)
+                                                        dismiss()
+                                                    } label: {
+                                                        Label("跳转消息 #\(String(msgId))", systemImage: "arrow.up.right.square")
+                                                            .font(.caption)
+                                                            .padding(.horizontal, 10)
+                                                            .padding(.vertical, 5)
+                                                            .background(Color.accentColor.opacity(0.12), in: Capsule())
+                                                    }
+                                                    .buttonStyle(.plain)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(12)
+                            .background(Color.secondaryFill, in: RoundedRectangle(cornerRadius: 10))
+                        }
+
+                        if !history.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack {
+                                    Text("问答历史 (\(history.count))")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Button("清空历史", role: .destructive) {
+                                        memory.clearQAHistory(forChatId: chatId)
+                                    }
+                                    .font(.caption)
+                                    .buttonStyle(.plain)
+                                    .foregroundStyle(.red)
+                                }
+
+                                ForEach(history) { item in
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        HStack {
+                                            Text(item.question)
+                                                .font(.subheadline.weight(.medium))
+                                                .lineLimit(2)
+                                            Spacer()
+                                            Text(item.createdAt, format: .dateTime.month().day().hour().minute())
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                            if let id = item.id {
+                                                Button {
+                                                    memory.deleteQARecord(id: id)
+                                                } label: {
+                                                    Image(systemName: "trash")
+                                                        .font(.caption2)
+                                                        .foregroundStyle(.secondary)
+                                                }
+                                                .buttonStyle(.plain)
+                                            }
+                                        }
+                                        Text(item.answer)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(3)
+                                    }
+                                    .padding(10)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(Color.tertiaryFill, in: RoundedRectangle(cornerRadius: 8))
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        assistantAnswer = item.answer
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding()
+                }
+                .platformScrollDismissesKeyboard()
+                .onTapGesture {
+                    hideKeyboard()
                 }
             }
         }

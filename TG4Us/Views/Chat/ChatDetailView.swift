@@ -17,18 +17,20 @@ struct ChatDetailView: View {
 
     enum ActiveSheet: Identifiable {
         case memoryHub
-        case analysis
+        case analysis(Bool)
         case exportChat
         case forwardMessage(MessageItem)
         case chatInfo
+        case messageViewers(MessageItem)
 
         var id: String {
             switch self {
             case .memoryHub: return "memoryHub"
-            case .analysis: return "analysis"
+            case .analysis(let autoUnread): return "analysis_\(autoUnread)"
             case .exportChat: return "exportChat"
             case .forwardMessage(let msg): return "forward_\(msg.id)"
             case .chatInfo: return "chatInfo"
+            case .messageViewers(let msg): return "viewers_\(msg.id)"
             }
         }
     }
@@ -41,10 +43,19 @@ struct ChatDetailView: View {
     @State private var inChatSearchText = ""
     @State private var showInChatSearch = false
     @State private var hasRestoredInitialScroll = false
+    @State private var hasSettledInitialScroll = false
     @State private var isNearBottom = true
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
     @State private var showFileImporter = false
+    @State private var highlightedMessageId: Int64?
+    @State private var allowOlderAutoPagination = false
+    @State private var lastOlderPageLoadAt: Foundation.Date = .distantPast
+    @State private var showUnreadSummaryBanner = true
+
+    private var liveChat: ChatSummary {
+        telegram.chats.first(where: { $0.id == chat.id }) ?? chat
+    }
 
     private var allMessages: [MessageItem] {
         telegram.messagesByChat[chat.id] ?? []
@@ -116,7 +127,7 @@ struct ChatDetailView: View {
                     .disabled(allMessages.isEmpty && !memory.isSyncing)
 
                     Button {
-                        activeSheet = .analysis
+                        activeSheet = .analysis(false)
                     } label: {
                         Image(systemName: "sparkles")
                             .foregroundStyle(.secondary)
@@ -148,6 +159,39 @@ struct ChatDetailView: View {
             .background(.bar)
 
             Divider()
+
+            if showUnreadSummaryBanner && liveChat.unreadCount >= 15 {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.caption)
+                        .foregroundStyle(TelegramTheme.brandBlue)
+                    Text("当前有 \(liveChat.unreadCount) 条未读消息")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("一键总结未读") {
+                        showUnreadSummaryBanner = false
+                        activeSheet = .analysis(true)
+                    }
+                    .font(.caption.weight(.medium))
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.mini)
+
+                    Button {
+                        withAnimation { showUnreadSummaryBanner = false }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(.bar)
+
+                Divider()
+            }
 
             if memory.isSyncing {
                 Button {
@@ -214,6 +258,9 @@ struct ChatDetailView: View {
                         .foregroundStyle(.secondary)
                     TextField("搜索当前会话消息...", text: $inChatSearchText)
                         .textFieldStyle(.plain)
+                        .onSubmit {
+                            hideKeyboard()
+                        }
                     if !inChatSearchText.isEmpty {
                         Button {
                             inChatSearchText = ""
@@ -224,6 +271,7 @@ struct ChatDetailView: View {
                         .buttonStyle(.plain)
                     }
                     Button("关闭") {
+                        hideKeyboard()
                         showInChatSearch = false
                         inChatSearchText = ""
                     }
@@ -252,11 +300,27 @@ struct ChatDetailView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                             } else if !telegram.exhaustedHistoryChatIds.contains(chat.id), !allMessages.isEmpty {
-                                Color.clear
-                                    .frame(height: 1)
-                                    .onAppear {
-                                        telegram.loadOlderHistoryPage(for: chat.id)
-                                    }
+                                Button {
+                                    lastOlderPageLoadAt = Foundation.Date()
+                                    telegram.loadOlderHistoryPage(for: chat.id)
+                                } label: {
+                                    Text("加载更早消息")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 4)
+                                        .background(Color.secondaryFill, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 4)
+                                .onAppear {
+                                    guard hasRestoredInitialScroll,
+                                          allowOlderAutoPagination,
+                                          Foundation.Date().timeIntervalSince(lastOlderPageLoadAt) >= 0.8 else { return }
+                                    lastOlderPageLoadAt = Foundation.Date()
+                                    telegram.loadOlderHistoryPage(for: chat.id)
+                                }
                             }
 
                             ForEach(visibleMessages) { msg in
@@ -268,6 +332,7 @@ struct ChatDetailView: View {
                                     replyPreview: replyPreview,
                                     isChannel: chat.kind == .channel,
                                     showSenderAvatar: chat.kind == .group,
+                                    isRead: msg.id <= liveChat.lastReadOutboxMessageId,
                                     translatedText: translator.translatedText(for: msg),
                                     isTranslating: translator.isTranslating(msg),
                                     translationError: translator.errorText(for: msg),
@@ -278,6 +343,9 @@ struct ChatDetailView: View {
                                     },
                                     onSelectLanguage: { lang in
                                         translator.setTargetLanguage(lang, forChatId: chat.id)
+                                    },
+                                    onShowViewers: {
+                                        activeSheet = .messageViewers(msg)
                                     },
                                     onScrollToMessage: { targetId in
                                         withAnimation {
@@ -296,10 +364,19 @@ struct ChatDetailView: View {
                                     onBotCallback: { data in telegram.triggerBotCallback(chatId: chat.id, messageId: msg.id, data: data) }
                                 )
                                 .id(msg.id)
+                                .overlay {
+                                    if highlightedMessageId == msg.id {
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .stroke(TelegramTheme.brandBlue, lineWidth: 2)
+                                            .padding(.horizontal, 2)
+                                    }
+                                }
                                 .onAppear {
-                                    telegram.saveLastViewedMessageId(msg.id, for: chat.id)
-                                    if msg.id > chat.lastReadInboxMessageId {
-                                        telegram.markMessagesAsRead(chatId: chat.id, messageIds: [msg.id])
+                                    if hasSettledInitialScroll {
+                                        telegram.saveLastViewedMessageId(msg.id, for: chat.id)
+                                        if msg.id > chat.lastReadInboxMessageId {
+                                            telegram.markMessagesAsRead(chatId: chat.id, messageIds: [msg.id])
+                                        }
                                     }
                                     isNearBottom = (msg.id == visibleMessages.last?.id)
                                 }
@@ -308,13 +385,26 @@ struct ChatDetailView: View {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                     }
+                    .defaultScrollAnchor(.bottom)
+                    .platformScrollDismissesKeyboard()
+                    .onTapGesture {
+                        hideKeyboard()
+                    }
                     .onAppear {
                         restoreScrollPosition(proxy: proxy)
+                        handleJumpIfNeeded(proxy: proxy)
                     }
                     .onChange(of: visibleMessages.count) { _, _ in
                         if !hasRestoredInitialScroll {
                             restoreScrollPosition(proxy: proxy)
+                        } else if !hasSettledInitialScroll,
+                                  let saved = telegram.restoreLastViewedMessageId(for: chat.id),
+                                  visibleMessages.contains(where: { $0.id == saved }) {
+                            restoreScrollPosition(proxy: proxy, force: true)
                         }
+                    }
+                    .onChange(of: telegram.pendingJumpTarget) { _, _ in
+                        handleJumpIfNeeded(proxy: proxy)
                     }
                     .onChange(of: allMessages.last?.id) { _, newId in
                         if let newId, isNearBottom {
@@ -435,6 +525,7 @@ struct ChatDetailView: View {
         #if os(iOS)
         .navigationTitle(chat.title)
         .navigationBarTitleDisplayMode(.inline)
+        .platformKeyboardDoneToolbar()
         #elseif os(macOS)
         .ignoresSafeArea(.container, edges: .top)
         #endif
@@ -481,8 +572,14 @@ struct ChatDetailView: View {
                     messages: allMessages,
                     fileURLResolver: { telegram.localFileURL(for: $0) }
                 )
-            case .analysis:
-                ChatAnalysisSheet(chatId: chat.id, chatTitle: chat.title, messages: allMessages)
+            case .analysis(let autoStartUnread):
+                ChatAnalysisSheet(
+                    chatId: chat.id,
+                    chatTitle: chat.title,
+                    messages: allMessages,
+                    lastReadInboxMessageId: liveChat.lastReadInboxMessageId,
+                    autoStartUnread: autoStartUnread
+                )
             case .exportChat:
                 ChatExportSheet(chatId: chat.id, chatTitle: chat.title)
             case .forwardMessage(let msg):
@@ -491,6 +588,8 @@ struct ChatDetailView: View {
                 }
             case .chatInfo:
                 ChatInfoSheet(chat: chat, messages: allMessages)
+            case .messageViewers(let msg):
+                MessageViewersSheet(chatId: chat.id, message: msg)
             }
         }
         .onAppear {
@@ -510,8 +609,29 @@ struct ChatDetailView: View {
         }
     }
 
-    private func restoreScrollPosition(proxy: ScrollViewProxy) {
-        guard !hasRestoredInitialScroll, !visibleMessages.isEmpty else { return }
+    private func handleJumpIfNeeded(proxy: ScrollViewProxy) {
+        guard let target = telegram.pendingJumpTarget, target.chatId == chat.id else { return }
+        activeSheet = nil
+        selectedTopicId = nil
+        hasRestoredInitialScroll = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            withAnimation {
+                proxy.scrollTo(target.messageId, anchor: .center)
+            }
+            highlightedMessageId = target.messageId
+            telegram.pendingJumpTarget = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                if highlightedMessageId == target.messageId {
+                    withAnimation {
+                        highlightedMessageId = nil
+                    }
+                }
+            }
+        }
+    }
+
+    private func restoreScrollPosition(proxy: ScrollViewProxy, force: Bool = false) {
+        guard (force || !hasRestoredInitialScroll), !visibleMessages.isEmpty else { return }
         hasRestoredInitialScroll = true
 
         let targetId: Int64?
@@ -526,9 +646,22 @@ struct ChatDetailView: View {
         }
 
         if let targetId {
+            let anchor: UnitPoint = (targetId == visibleMessages.last?.id) ? .bottom : .center
             DispatchQueue.main.async {
-                proxy.scrollTo(targetId, anchor: .center)
+                proxy.scrollTo(targetId, anchor: anchor)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                    proxy.scrollTo(targetId, anchor: anchor)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    hasSettledInitialScroll = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    allowOlderAutoPagination = true
+                }
             }
+        } else {
+            hasSettledInitialScroll = true
+            allowOlderAutoPagination = true
         }
     }
 
@@ -672,6 +805,7 @@ private struct MessageBubble: View {
     let replyPreview: MessageItem?
     let isChannel: Bool
     let showSenderAvatar: Bool
+    let isRead: Bool
     let translatedText: String?
     let isTranslating: Bool
     let translationError: String?
@@ -679,6 +813,7 @@ private struct MessageBubble: View {
     let hasCachedTranslation: Bool
     let onTranslate: () -> Void
     let onSelectLanguage: (TranslationTargetLanguage) -> Void
+    let onShowViewers: () -> Void
     let onScrollToMessage: (Int64) -> Void
     let onReply: () -> Void
     let onEdit: () -> Void
@@ -858,6 +993,9 @@ private struct MessageBubble: View {
                         Text(message.date, style: .time)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
+                        if message.isOutgoing && !isChannel {
+                            readReceiptIcon(isOverlay: false)
+                        }
                     }
                 }
             }
@@ -868,6 +1006,9 @@ private struct MessageBubble: View {
                             Text("已编辑")
                         }
                         Text(message.date, style: .time)
+                        if message.isOutgoing && !isChannel {
+                            readReceiptIcon(isOverlay: true)
+                        }
                     }
                     .font(.caption2)
                     .foregroundStyle(.white)
@@ -950,6 +1091,11 @@ private struct MessageBubble: View {
                         Button(emoji) { onReaction(emoji) }
                     }
                 }
+                if showSenderAvatar && message.isOutgoing {
+                    Button(action: onShowViewers) {
+                        Label("查看已读成员", systemImage: "eye")
+                    }
+                }
                 Divider()
                 Button(role: .destructive, action: onDelete) {
                     Label("删除 / 撤回", systemImage: "trash")
@@ -958,5 +1104,96 @@ private struct MessageBubble: View {
 
             if !message.isOutgoing && !isChannel { Spacer(minLength: 48) }
         }
+    }
+
+    @ViewBuilder
+    private func readReceiptIcon(isOverlay: Bool) -> some View {
+        let unreadColor: Color = isOverlay ? .white.opacity(0.85) : .secondary
+        let readColor: Color = isOverlay ? .white : TelegramTheme.brandBlue
+
+        if message.isPending {
+            Image(systemName: "clock")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(unreadColor)
+        } else if isRead {
+            HStack(spacing: -5) {
+                Image(systemName: "checkmark")
+                Image(systemName: "checkmark")
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(readColor)
+        } else {
+            Image(systemName: "checkmark")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(unreadColor)
+        }
+    }
+}
+
+private struct MessageViewersSheet: View {
+    @EnvironmentObject var telegram: TelegramService
+    @Environment(\.dismiss) private var dismiss
+
+    let chatId: Int64
+    let message: MessageItem
+
+    @State private var viewers: [MessageViewerItem] = []
+    @State private var isLoading = true
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if isLoading {
+                    ProgressView("正在加载已读成员...")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if viewers.isEmpty {
+                    ContentUnavailableView(
+                        "暂无已读记录",
+                        systemImage: "eye.slash",
+                        description: Text("目前尚无其他成员阅读此消息，或该群组人数/消息时间超出 Telegram 已读统计范围。")
+                    )
+                } else {
+                    List {
+                        Section("已读成员 (\(viewers.count))") {
+                            ForEach(viewers) { viewer in
+                                HStack(spacing: 10) {
+                                    AvatarView(
+                                        fileId: viewer.avatarFileId,
+                                        title: viewer.name,
+                                        peerId: viewer.id,
+                                        size: 36
+                                    )
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(viewer.name)
+                                            .font(.subheadline.weight(.medium))
+                                        Text(viewer.viewDate, style: .relative)
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text(viewer.viewDate, style: .time)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("已读详情")
+            .platformInlineNavTitle()
+            .toolbar {
+                ToolbarItem(placement: .platformTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .task {
+                viewers = await telegram.fetchMessageViewers(chatId: chatId, messageId: message.id)
+                isLoading = false
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 380, minHeight: 420)
+        #endif
     }
 }

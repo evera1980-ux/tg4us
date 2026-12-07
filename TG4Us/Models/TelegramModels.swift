@@ -48,6 +48,7 @@ struct ChatSummary: Identifiable, Equatable {
     var canSendMessages: Bool
     var avatarFileId: Int?
     var lastReadInboxMessageId: Int64 = 0
+    var lastReadOutboxMessageId: Int64 = 0
     var isPinned: Bool = false
     var isMuted: Bool = false
     var isForum: Bool = false
@@ -89,6 +90,7 @@ struct MessageItem: Identifiable, Equatable {
     var media: MediaAttachment?
     var reactions: [String] = []
     var isEdited: Bool = false
+    var isPending: Bool = false
     var forumTopicId: Int? = nil
     var inlineButtons: [[InlineButtonItem]] = []
 
@@ -98,6 +100,19 @@ struct MessageItem: Identifiable, Equatable {
         }
         return text
     }
+}
+
+struct MessageViewerItem: Identifiable, Equatable {
+    let id: Int64
+    let name: String
+    let avatarFileId: Int?
+    let viewDate: Foundation.Date
+}
+
+struct MessageJumpTarget: Equatable {
+    let chatId: Int64
+    let messageId: Int64
+    let nonce = UUID()
 }
 
 enum TDLibContentFormatter {

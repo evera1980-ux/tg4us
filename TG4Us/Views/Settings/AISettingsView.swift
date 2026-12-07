@@ -62,9 +62,28 @@ struct AISettingsView: View {
                         .platformNoAutoCap()
                         .autocorrectionDisabled()
 
-                    TextField("Default Chat Model", text: $model)
-                        .platformNoAutoCap()
-                        .autocorrectionDisabled()
+                    HStack {
+                        TextField("Default Chat Model", text: $model)
+                            .platformNoAutoCap()
+                            .autocorrectionDisabled()
+                        if providerKind == .nvidiaNIM {
+                            Menu("已验证列表") {
+                                ForEach(NvidiaModelCatalog.verifiedAvailableChatModels, id: \.self) { m in
+                                    Button {
+                                        model = m
+                                    } label: {
+                                        HStack {
+                                            Text(m)
+                                            if model == m {
+                                                Image(systemName: "checkmark")
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .font(.caption)
+                        }
+                    }
 
                     TextField("Embedding Model (optional)", text: $embeddingModel)
                         .platformNoAutoCap()
@@ -144,6 +163,8 @@ struct AISettingsView: View {
                 embeddingModel = aiService.config.embeddingModel
                 useAutoRouting = aiService.config.useAutoRouting
             }
+            .platformScrollDismissesKeyboard()
+            .platformKeyboardDoneToolbar()
         }
     }
 

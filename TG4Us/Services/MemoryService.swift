@@ -4,6 +4,7 @@ import Foundation
 final class MemoryService: ObservableObject {
     @Published var events: [EventRecord] = []
     @Published var people: [PersonWorkloadSummary] = []
+    @Published var qaHistory: [AssistantQARecord] = []
     @Published var enabledChatIds: Set<Int64> = []
     @Published var autoSyncChatIds: Set<Int64> = []
     @Published var isSyncing = false
@@ -19,6 +20,22 @@ final class MemoryService: ObservableObject {
     @Published var lastStatusMessage: String?
     @Published var activeModelBanner: ModelCallBanner?
 
+    private enum SyncSettingKeys {
+        static let batchMessageCount = "tg4us.memory.batchMessageCount"
+        static let maxContextChars = "tg4us.memory.maxContextChars"
+        static let requestDelaySeconds = "tg4us.memory.requestDelaySeconds"
+    }
+
+    @Published var batchMessageCount: Int {
+        didSet { UserDefaults.standard.set(batchMessageCount, forKey: SyncSettingKeys.batchMessageCount) }
+    }
+    @Published var maxContextChars: Int {
+        didSet { UserDefaults.standard.set(maxContextChars, forKey: SyncSettingKeys.maxContextChars) }
+    }
+    @Published var requestDelaySeconds: Double {
+        didSet { UserDefaults.standard.set(requestDelaySeconds, forKey: SyncSettingKeys.requestDelaySeconds) }
+    }
+
     private var isCancelRequested = false
     private var autoSyncDebounceTasks: [Int64: Task<Void, Never>] = [:]
     private let db = MemoryDatabase.shared
@@ -26,14 +43,33 @@ final class MemoryService: ObservableObject {
     private let logger = AILogger.shared
 
     init() {
+        let savedBatch = UserDefaults.standard.integer(forKey: SyncSettingKeys.batchMessageCount)
+        self.batchMessageCount = savedBatch > 0 ? savedBatch : 50
+
+        let savedChars = UserDefaults.standard.integer(forKey: SyncSettingKeys.maxContextChars)
+        self.maxContextChars = savedChars > 0 ? savedChars : 12_000
+
+        if UserDefaults.standard.object(forKey: SyncSettingKeys.requestDelaySeconds) != nil {
+            self.requestDelaySeconds = UserDefaults.standard.double(forKey: SyncSettingKeys.requestDelaySeconds)
+        } else {
+            self.requestDelaySeconds = 1.0
+        }
+
         SeedMemoryImporter.importIfNeeded(into: db)
         reloadAll()
+    }
+
+    func resetAdvancedSyncSettings() {
+        batchMessageCount = 50
+        maxContextChars = 12_000
+        requestDelaySeconds = 1.0
     }
 
     func reloadAll() {
         do {
             events = try db.fetchEvents()
             people = try db.fetchAllPeopleWithStats()
+            qaHistory = try db.fetchQAHistory(limit: 100)
             enabledChatIds = try db.fetchEnabledChatIds()
             autoSyncChatIds = try db.fetchAutoSyncChatIds()
         } catch {
@@ -371,8 +407,8 @@ final class MemoryService: ObservableObject {
                 return
             }
 
-            let maxPerChunk = (options.includeImages || options.includeVideo) ? 30 : 50
-            let maxCharsPerChunk = (options.includeImages || options.includeVideo) ? 8_000 : 12_000
+            let maxPerChunk = max(5, batchMessageCount)
+            let maxCharsPerChunk = max(1_000, maxContextChars)
             let chunks = TranscriptBuilder.chunkMessages(llmMessages, maxCount: maxPerChunk, maxChars: maxCharsPerChunk)
             totalChunksCount = chunks.count
             logger.log("INFO", "[MemorySync] Start chat=\(chatTitle)(\(chatId)) totalNew=\(newMessages.count) llmMsgs=\(llmMessages.count) chunks=\(chunks.count) watermark=\(watermark)")
@@ -656,6 +692,16 @@ final class MemoryService: ObservableObject {
                 currentWatermarkMsgId = batchMaxId
                 reloadAll()
                 logger.log("INFO", "[MemorySync] Chunk \(idx + 1)/\(chunks.count) saved created=\(chunkCreated) updated=\(chunkUpdated) newWatermark=\(batchMaxId)")
+
+                if idx < chunks.count - 1, requestDelaySeconds > 0, !isCancelRequested {
+                    let delaySec = requestDelaySeconds
+                    syncProgressText = "已完成第 \(idx + 1)/\(chunks.count) 批，等待 \(String(format: "%.1f", delaySec))s 防限流延时..."
+                    let totalTicks = Int((delaySec / 0.1).rounded())
+                    for _ in 0..<max(1, totalTicks) {
+                        if isCancelRequested { break }
+                        try? await Task.sleep(nanoseconds: 100_000_000)
+                    }
+                }
             }
 
             if !isSilent {
@@ -708,7 +754,14 @@ final class MemoryService: ObservableObject {
             .compactMap { eventById[$0.key] }
     }
 
-    func askAssistant(question: String, config: AIConfig) async -> String {
+    func askAssistant(
+        question: String,
+        chatId: Int64? = nil,
+        chatTitle: String = "",
+        loadedMessages: [MessageItem] = [],
+        config: AIConfig,
+        rawMessageSearcher: ((String) async -> [MessageItem])? = nil
+    ) async -> String {
         isAnswering = true
         defer { isAnswering = false }
 
@@ -717,6 +770,25 @@ final class MemoryService: ObservableObject {
         let allPeople = (try? db.fetchAllPeopleWithStats()) ?? []
 
         var contextParts: [String] = []
+
+        if let chatId {
+            let wm = try? db.fetchWatermark(chatId: chatId, chatTitle: chatTitle)
+            let watermarkId = wm?.lastProcessedMsgId ?? 0
+            let pendingCount = loadedMessages.filter { $0.id > watermarkId }.count
+            let syncedLoadedCount = max(0, loadedMessages.count - pendingCount)
+            let chatEventCount = eventsForChat(chatId: chatId, chatTitle: chatTitle).count
+            let df = DateFormatter()
+            df.dateFormat = "yyyy-MM-dd HH:mm"
+            let wmDateStr = wm?.lastProcessedDate.map { df.string(from: $0) } ?? "无"
+            contextParts.append("""
+            【当前会话记忆同步统计】
+            - 会话：\(chatTitle) (chat_id:\(chatId))
+            - 当前已加载消息总数：\(loadedMessages.count) 条（其中已沉淀 \(syncedLoadedCount) 条，尚未沉淀 \(pendingCount) 条）
+            - 记忆沉淀水位线 msg_id：\(watermarkId)（最后沉淀消息时间：\(wmDateStr)）
+            - 当前已沉淀事件数：\(chatEventCount) 个
+            - 说明：若用户询问“还有多少条消息未沉淀”，请直接依据上面的“尚未沉淀 \(pendingCount) 条（基于当前已加载的 \(loadedMessages.count) 条消息）”作答，并提示如未加载更早历史则仅统计已加载范围。
+            """)
+        }
 
         // Combine matched + active without duplicates
         var seen = Set<String>()
@@ -749,9 +821,44 @@ final class MemoryService: ObservableObject {
             contextParts.append("【人物与任务档案】\n\(peopleText)")
         }
 
+        if let rawMessageSearcher {
+            let keywords = extractSearchKeywords(from: question)
+            if !keywords.isEmpty {
+                var rawById: [Int64: MessageItem] = [:]
+                await withTaskGroup(of: [MessageItem].self) { group in
+                    for kw in keywords {
+                        group.addTask {
+                            await rawMessageSearcher(kw)
+                        }
+                    }
+                    for await batch in group {
+                        for msg in batch {
+                            rawById[msg.id] = msg
+                        }
+                    }
+                }
+
+                let rawMessages = rawById.values
+                    .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                    .sorted { $0.date > $1.date }
+                    .prefix(10)
+
+                if !rawMessages.isEmpty {
+                    let df = DateFormatter()
+                    df.dateFormat = "MM-dd HH:mm"
+                    let rawText = rawMessages.map { msg in
+                        let cleanBody = redactSensitiveTokens(String(msg.text.prefix(400)))
+                        return "- [\(df.string(from: msg.date))] \(msg.senderName) (chat_id:\(msg.chatId), msg_id:\(msg.id)): \(cleanBody)"
+                    }.joined(separator: "\n")
+                    contextParts.append("【TDLib 原文补查片段】\n\(rawText)")
+                }
+            }
+        }
+
         let systemPrompt = """
-        你是用户的 Telegram 个人工作助理。请严格基于下面检索到的【事件记忆】和【人物与任务档案】回答用户的问题。
-        如果记忆中没有相关记录，请坦诚告知，不要编造。回答要条理清晰，必要时指出具体事件状态、负责人和截止时间。
+        你是用户的 Telegram 个人工作助理。请严格基于下面检索到的【当前会话记忆同步统计】、【事件记忆】、【人物与任务档案】以及【TDLib 原文补查片段】回答用户的问题。
+        如果记忆与原文片段中都没有相关记录，请坦诚告知，不要编造。
+        回答要条理清晰，必要时指出具体事件状态、负责人和截止时间；引用具体消息或时间线证据时，请在句末附上格式如 [msg:消息ID] 的引用标记（例如 [msg:123456]），方便用户点击跳转原文。
         """
 
         let userPrompt = """
@@ -774,10 +881,112 @@ final class MemoryService: ObservableObject {
                     self?.activeModelBanner = banner
                 }
             )
+            let displayQuestion = question
+                .replacingOccurrences(of: #"^\[[^\]]+\]\s*"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !routed.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                _ = try? db.saveQARecord(
+                    chatId: chatId,
+                    chatTitle: chatTitle,
+                    question: displayQuestion.isEmpty ? question : displayQuestion,
+                    answer: routed.content
+                )
+                qaHistory = (try? db.fetchQAHistory(limit: 100)) ?? qaHistory
+            }
             return routed.content
         } catch {
             return "回答失败：\(error.localizedDescription)"
         }
+    }
+
+    func qaHistory(forChatId chatId: Int64) -> [AssistantQARecord] {
+        qaHistory.filter { $0.chatId == chatId }
+    }
+
+    func deleteQARecord(id: Int64) {
+        try? db.deleteQARecord(id: id)
+        qaHistory.removeAll { $0.id == id }
+    }
+
+    func clearQAHistory(forChatId chatId: Int64? = nil) {
+        try? db.clearQAHistory(forChatId: chatId)
+        if let chatId {
+            qaHistory.removeAll { $0.chatId == chatId }
+        } else {
+            qaHistory.removeAll()
+        }
+    }
+
+    static func extractMessageCitations(from text: String) -> [Int64] {
+        let pattern = #"(?:msg_id|msg)\s*[:：]\s*(\d+)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
+            return []
+        }
+        let nsRange = NSRange(text.startIndex..<text.endIndex, in: text)
+        var seen = Set<Int64>()
+        var result: [Int64] = []
+        for match in regex.matches(in: text, range: nsRange) {
+            guard match.numberOfRanges > 1,
+                  let range = Range(match.range(at: 1), in: text),
+                  let id = Int64(text[range]) else { continue }
+            if seen.insert(id).inserted {
+                result.append(id)
+            }
+        }
+        return result
+    }
+
+    private func extractSearchKeywords(from question: String) -> [String] {
+        let cleaned = question
+            .replacingOccurrences(of: #"^\[[^\]]+\]\s*"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return [] }
+
+        var candidates: [String] = []
+        // 1. Extract alphanumeric codes, PR numbers (#123), error tokens, or English words (>= 2 chars)
+        let tokenPattern = #"#\d+|[A-Za-z0-9_.-]{2,}"#
+        if let regex = try? NSRegularExpression(pattern: tokenPattern) {
+            let nsRange = NSRange(cleaned.startIndex..<cleaned.endIndex, in: cleaned)
+            for match in regex.matches(in: cleaned, range: nsRange) {
+                if let range = Range(match.range, in: cleaned) {
+                    let token = String(cleaned[range])
+                    if !candidates.contains(token) {
+                        candidates.append(token)
+                    }
+                }
+            }
+        }
+
+        // 2. Fallback: extract meaningful Chinese keyword segments if no ASCII tokens matched
+        if candidates.isEmpty {
+            let stopWords: Set<String> = ["请问", "一下", "什么", "怎么", "为什么", "有没有", "最近", "关于", "哪个", "哪里", "谁", "多少", "情况", "进展", "问题", "报错", "记录"]
+            let separators = CharacterSet.punctuationCharacters
+                .union(.whitespacesAndNewlines)
+                .union(.symbols)
+            let parts = cleaned.components(separatedBy: separators)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { $0.count >= 2 && !stopWords.contains($0) }
+            for p in parts {
+                if !candidates.contains(p) {
+                    candidates.append(String(p.prefix(12)))
+                }
+            }
+        }
+
+        return Array(candidates.prefix(3))
+    }
+
+    private func redactSensitiveTokens(_ text: String) -> String {
+        var result = text
+        let patterns = [
+            #"nvapi-[A-Za-z0-9_-]+"#,
+            #"sk-[A-Za-z0-9_-]+"#,
+            #"Bearer\s+[A-Za-z0-9._-]+"#
+        ]
+        for pattern in patterns {
+            result = result.replacingOccurrences(of: pattern, with: "[REDACTED]", options: .regularExpression)
+        }
+        return result
     }
 
     private func isLowSignalNoise(_ msg: MessageItem) -> Bool {

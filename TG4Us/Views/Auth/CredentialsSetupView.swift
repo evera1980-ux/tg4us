@@ -47,6 +47,8 @@ struct CredentialsSetupView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .platformScrollDismissesKeyboard()
+            .platformKeyboardDoneToolbar()
             .navigationTitle("TG4Us Setup")
         }
     }

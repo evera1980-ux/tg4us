@@ -85,6 +85,7 @@ struct SmartAIRouter {
         temperature: Double = 0.2,
         jsonMode: Bool = false,
         maxRetriesPerModel: Int = 2,
+        validator: ((String) throws -> Void)? = nil,
         onStatus: (@MainActor (ModelCallBanner) -> Void)? = nil
     ) async throws -> (content: String, usedModel: String, switchedFrom: String?) {
         let baseCandidates: [String]
@@ -133,6 +134,7 @@ struct SmartAIRouter {
                         temperature: temperature,
                         jsonMode: jsonMode
                     )
+                    try validator?(output)
                     let elapsedMs = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
                     logger.log("INFO", "[\(task.rawValue)] Success model=\(candidateModel) elapsed=\(elapsedMs)ms switchedFrom=\(switchedFrom ?? "none")")
 
@@ -210,8 +212,9 @@ struct SmartAIRouter {
         if let aiErr = error as? AIProviderError {
             return aiErr.isTransient
         }
-        if error is URLError {
-            return true
+        if let urlErr = error as? URLError {
+            // Avoid burning multiple full timeouts on the same hung model; switch fallback immediately.
+            return urlErr.code != .timedOut
         }
         return false
     }

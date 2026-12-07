@@ -70,6 +70,9 @@ struct ChatListView: View {
                     TextField("搜索", text: $searchText)
                         .textFieldStyle(.plain)
                         .font(.subheadline)
+                        .onSubmit {
+                            hideKeyboard()
+                        }
                     if !searchText.isEmpty {
                         Button {
                             searchText = ""
@@ -189,6 +192,8 @@ struct ChatListView: View {
                 }
             }
             .listStyle(.plain)
+            .platformScrollDismissesKeyboard()
+            .platformKeyboardDoneToolbar()
         }
         .task(id: searchText) {
             let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)

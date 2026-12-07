@@ -147,4 +147,35 @@ extension View {
         self
         #endif
     }
+
+    @ViewBuilder
+    func platformScrollDismissesKeyboard() -> some View {
+        #if os(iOS)
+        self.scrollDismissesKeyboard(.interactively)
+        #else
+        self
+        #endif
+    }
+
+    @ViewBuilder
+    func platformKeyboardDoneToolbar() -> some View {
+        #if os(iOS)
+        self.toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("完成") {
+                    hideKeyboard()
+                }
+            }
+        }
+        #else
+        self
+        #endif
+    }
+}
+
+func hideKeyboard() {
+    #if os(iOS)
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    #endif
 }
